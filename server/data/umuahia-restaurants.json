@@ -1,0 +1,60 @@
+{
+  "collectedAt": "2026-12-12",
+  "restaurants": [
+    {
+      "id": "bistro23",
+      "name": "Bistro23 NG",
+      "address": "2 Market Road, near Okpara Square, off Library Avenue, Umuahia",
+      "sourceUrl": "https://www.bistro23.ng/support"
+    },
+    {
+      "id": "kilimanjaro-azikiwe",
+      "name": "Kilimanjaro Restaurant \u2014 Azikiwe Road",
+      "address": "60B Macaulay Street, by Nnamdi Azikiwe Road, Umuahia",
+      "sourceUrl": "https://busybuddiesng.com/locations/umuahia/restaurants"
+    },
+    {
+      "id": "platter-grillz",
+      "name": "Platter Grillz",
+      "address": "92 Azikiwe Road, Umu Obasi, Umuahia",
+      "sourceUrl": "https://platter-grillz.web.app/"
+    },
+    {
+      "id": "roots",
+      "name": "Roots Restaurant & Caf\u00e9",
+      "address": "Secretariat Road, adjacent Vision Africa Radio, Umuahia",
+      "sourceUrl": "https://www.rootsng.com/contact-us"
+    },
+    {
+      "id": "chopsy",
+      "name": "Chopsy",
+      "address": "1 Aba Road, Ubakala, Umuahia",
+      "sourceUrl": "https://restaurantguru.com/Chopsy-Umuahia"
+    },
+    {
+      "id": "chicken-republic-azikiwe",
+      "name": "Chicken Republic — Azikiwe Road",
+      "address": "10 Azikiwe Road, Umu Obasi, Umuahia",
+      "sourceUrl": "https://www.africabizinfo.com/NG/chicken-republic-azikiwe-road"
+    },
+    {
+      "id": "jovit-bank-road",
+      "name": "Jovit — Bank Road",
+      "address": "Bank Road, Umuahia",
+      "sourceUrl": "",
+      "verification": "Branch and Bank Road location supplied by user; street number not independently confirmed"
+    },
+    {
+      "id": "jovit-bca-road",
+      "name": "Jovit Fast Food & Supermarket — BCA Road",
+      "address": "1 Secretariat Road, BCA Roundabout, Umuahia",
+      "sourceUrl": "https://jovit.com.ng/umuahia"
+    },
+    {
+      "id": "market-square",
+      "name": "Market Square — Umuahia",
+      "address": "4 Adelabu Street, Umuahia",
+      "sourceUrl": "https://localeadr.org/listing/market-square"
+    }
+  ]
+}

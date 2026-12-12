@@ -1,11 +1,22 @@
 import type { Booking } from "../../shared/contracts";
 import { agreedFareAmount } from "../../shared/booking-pricing";
 import { formatNaira } from "../format";
+import { TRANSFER_DIRECTION_LABELS } from "../../shared/transfer-routes";
 
 export function FareDetails({ booking }: { booking: Booking }) {
   const agreed = agreedFareAmount(booking);
+  const direction =
+    booking.fare.pricing?.airportDirection ??
+    booking.fare.pricing?.hotelDirection ??
+    booking.fare.pricing?.restaurantDirection;
   return (
     <>
+      {direction && (
+        <div>
+          <dt>Travel direction</dt>
+          <dd>{TRANSFER_DIRECTION_LABELS[direction]}</dd>
+        </div>
+      )}
       <div>
         <dt>Quoted fare</dt>
         <dd>{formatNaira(booking.fare.amountKobo)}</dd>

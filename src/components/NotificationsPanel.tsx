@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { ConfirmationDialog } from "./ConfirmationDialog";
 import { Dropdown } from "./Dropdown";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +47,6 @@ export function NotificationsPanel({
   const [detail, setDetail] = useState<EmailDeliveryDetail>();
   const [confirmation, setConfirmation] = useState<EmailDelivery>();
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const lock = useRef(false);
@@ -95,7 +96,7 @@ export function NotificationsPanel({
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       const saved = await apiFetch<NotificationSettings>(`${endpoint}/settings`, {
         method: "PATCH",
@@ -110,7 +111,7 @@ export function NotificationsPanel({
       });
       setDraft(saved);
       setRecipients(saved.adminRecipients.join("\n"));
-      setNotice(
+      notify(
         "Notification settings saved. They apply to future events; retrying an existing message keeps its original recipient and message.",
       );
       await load();
@@ -147,7 +148,7 @@ export function NotificationsPanel({
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       const result = await apiFetch<EmailDeliveryDetail>(
         `${endpoint}/deliveries/${confirmation.id}/retry`,
@@ -164,7 +165,7 @@ export function NotificationsPanel({
           `Retry recorded: ${EMAIL_STATE_LABELS[result.delivery.status]}. ${result.delivery.lastError}`,
         );
       else
-        setNotice(
+        notify(
           `Retry recorded: ${EMAIL_STATE_LABELS[result.delivery.status]}. The ride and its fare were not changed.`,
         );
       await Promise.all([load(), onSaved()]);
@@ -211,8 +212,7 @@ export function NotificationsPanel({
           Refresh deliveries
         </button>
       </div>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       {loading && <Message tone="info">Loading notification records…</Message>}
       {!data && !loading && (
         <p>Notification records could not be loaded. Use Refresh deliveries to try again.</p>

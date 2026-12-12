@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { ConfirmationDialog } from "./ConfirmationDialog";
 import { Dropdown } from "./Dropdown";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -54,7 +56,6 @@ export function RequestsPanel({
   }, []);
   const [pendingReview, setPendingReview] = useState<{ id: string; review: ConflictReview }>();
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const selectedArticle = useRef<HTMLElement>(null);
@@ -85,7 +86,7 @@ export function RequestsPanel({
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       await apiFetch(`/owner/bookings/${id}`, {
         method: "PATCH",
@@ -100,7 +101,7 @@ export function RequestsPanel({
       setReasonId("");
       setReason("");
       await onSaved();
-      setNotice("Request updated.");
+      notify("Request updated.");
     } catch (error) {
       if (error instanceof ApiError && error.review) setPendingReview({ id, review: error.review });
       else {
@@ -128,8 +129,7 @@ export function RequestsPanel({
         </div>
         <span className="count-badge">{bookings.length} total</span>
       </div>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       <div className="request-filters">
         <label className="request-search">
           Search email, reference or phone

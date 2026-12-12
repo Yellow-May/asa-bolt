@@ -1,9 +1,12 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { EasternCataloguePanel } from "./EasternCataloguePanel";
 import { Dropdown } from "./Dropdown";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   FarePreview,
   FareRule,
+  JourneyType,
   PricingArea,
   PricingOverview,
   ServiceRoute,
@@ -11,8 +14,14 @@ import type {
 import { apiFetch } from "../api";
 import { formatNaira } from "../format";
 import { Message } from "./Message";
+import { classifyTransfer } from "../../shared/transfer-routes";
+import { isTownHub } from "../../shared/service-area";
+import { BookingField } from "./BookingField";
+import { useBookingValidation } from "../useBookingValidation";
+import { ConfirmationDialog } from "./ConfirmationDialog";
 
 type Draft = Record<string, unknown>;
+const ALL_PICKUPS = "__all_pickups__";
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Lagos",
@@ -54,43 +63,33 @@ function usePreview(token: string, draft: Draft | null) {
 }
 
 function Preview({ value }: { value: ReturnType<typeof usePreview> }) {
+  if (!value.pending && !value.error && !value.fare) return null;
   return (
     <div className="pricing-preview" aria-live="polite">
-      <span className="eyebrow">Server fare preview</span>
+      <span className="eyebrow">Fare preview</span>
       {value.pending ? (
         <p>Calculating…</p>
       ) : value.error ? (
-        <p>{value.error}</p>
+        <p>
+          {value.error.startsWith("This route has no usable price.")
+            ? "Set a fixed price or a distance and rate."
+            : value.error}
+        </p>
       ) : value.fare ? (
         <>
           <strong className="fare-preview-amount">{formatNaira(value.fare.amountKobo)}</strong>
           <p>
             {value.fare.pricing?.method === "fixed"
               ? "Fixed price"
-              : `${value.fare.pricing?.distanceKm} km × ₦${value.fare.pricing?.ratePerKm} per km`}
-          </p>
-          {value.fare.pricing?.rateSource === "area" && (
-            <p>
-              Area rate
-              {value.fare.pricing.pricingAreaName ? ` · ${value.fare.pricing.pricingAreaName}` : ""}
-            </p>
-          )}
-          {value.fare.pricing?.rateSource === "default" && (
-            <p>
-              Default rate
-              {value.fare.pricing.pricingAreaName
-                ? ` · ${value.fare.pricing.pricingAreaName} has no area rate`
+              : `${value.fare.pricing?.distanceKm} km × ₦${value.fare.pricing?.ratePerKm}/km`}
+            {value.fare.pricing?.rateSource === "area" && value.fare.pricing.pricingAreaName
+              ? ` · ${value.fare.pricing.pricingAreaName}`
+              : value.fare.pricing?.rateSource === "default"
+                ? " · Default rate"
                 : ""}
-            </p>
-          )}
-          <p className="muted">
-            Before rounding: ₦{value.fare.pricing?.unroundedNaira}. Final fare rounds up to a
-            multiple of ₦50.
           </p>
         </>
-      ) : (
-        <p>Enter pricing details to see the fare before saving.</p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -98,18 +97,27 @@ function Preview({ value }: { value: ReturnType<typeof usePreview> }) {
 export function PricingPanel({ token, onSaved }: { token: string; onSaved: () => void }) {
   const [data, setData] = useState<PricingOverview>();
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [routeType, setRouteType] = useState<JourneyType>("standard");
+  const [pickupSelection, setPickupSelection] = useState("");
+  const [configOpen, setConfigOpen] = useState(false);
   const handleFilterChange = useCallback((value: string) => {
     setFilter(value);
     setPage(0);
   }, []);
   const [page, setPage] = useState(0);
-  const [selection, setSelection] = useState("");
-  useEffect(() => {
-    if (selection) document.getElementById("route-editor")?.scrollIntoView({ block: "start" });
-  }, [selection]);
+  const [editor, setEditor] = useState<{
+    id: string;
+    open: boolean;
+    type?: JourneyType;
+    originId?: string;
+  }>();
+  const selection = editor?.id ?? "";
+  const setSelection = useCallback((id: string) => setEditor({ id, open: true }), []);
+  const closeEditor = useCallback(() => {
+    setEditor((current) => (current ? { ...current, open: false } : current));
+  }, []);
   const load = useCallback(async () => {
     const overview = await apiFetch<PricingOverview>("/owner/pricing", {
       headers: { Authorization: `Bearer ${token}` },
@@ -130,9 +138,21 @@ export function PricingPanel({ token, onSaved }: { token: string; onSaved: () =>
     };
   }, [token]);
   async function saved(message: string, route?: ServiceRoute) {
-    setNotice(message);
+    notify(message);
     setError("");
+    const mergeRoute = (current: PricingOverview | undefined) => {
+      if (!current || !route) return current;
+      const exists = current.routes.some((item) => item.id === route.id);
+      return {
+        ...current,
+        routes: exists
+          ? current.routes.map((item) => (item.id === route.id ? route : item))
+          : [...current.routes, route],
+      };
+    };
+    if (route) setData(mergeRoute);
     await load();
+    if (route) setData(mergeRoute);
     if (route) setSelection(route.id);
     onSaved();
   }
@@ -144,7 +164,7 @@ export function PricingPanel({ token, onSaved }: { token: string; onSaved: () =>
     return (
       <section className="owner-content">
         {error ? (
-          <Message tone="error">{error}</Message>
+          <ToastMessage message={error} tone="error" />
         ) : (
           <p>Loading pricing and research routes…</p>
         )}
@@ -152,15 +172,33 @@ export function PricingPanel({ token, onSaved }: { token: string; onSaved: () =>
     );
   const search = query.trim().toLowerCase();
   const areaNames = new Map(data.areas.map((area) => [area.id, area.name]));
+  const pickups = data.locations.filter((location) =>
+    routeType === "standard"
+      ? location.category === "place" || isTownHub(location)
+      : location.category === routeType,
+  );
+  const pickupId =
+    pickupSelection === ALL_PICKUPS || pickups.some((location) => location.id === pickupSelection)
+      ? pickupSelection
+      : (pickups.find(isTownHub)?.id ?? pickups[0]?.id ?? "");
+  const pickupIds = new Set(pickups.map((location) => location.id));
+  const matchesPickup = (originId: string) =>
+    pickupId === ALL_PICKUPS ? pickupIds.has(originId) : originId === pickupId;
+  const newPickupId =
+    pickupId === ALL_PICKUPS ? (pickups.find(isTownHub)?.id ?? pickups[0]?.id ?? "") : pickupId;
   const matches = data.routes.filter(
     (route) =>
       `${route.originName} ${route.destinationName} ${areaNames.get(route.pricingAreaId ?? "") ?? ""}`
         .toLowerCase()
         .includes(search) &&
-      (filter === "all" || route.published === (filter === "published")),
+      (filter === "all" || route.published === (filter === "published")) &&
+      matchesPickup(route.originId),
   );
   const pageCount = Math.max(1, Math.ceil(matches.length / 20));
   const currentPage = Math.min(page, pageCount - 1);
+  const publishedCount = data.routes.filter(
+    (item) => item.published && matchesPickup(item.originId),
+  ).length;
   const route = data.routes.find((item) => item.id === selection);
   return (
     <section className="owner-content pricing-content">
@@ -169,133 +207,178 @@ export function PricingPanel({ token, onSaved }: { token: string; onSaved: () =>
           <div className="eyebrow">Pricing & locations</div>
           <h2>Pricing & routes</h2>
         </div>
-        <span className="count-badge">
-          {data.routes.filter((item) => item.published).length} published
-        </span>
-      </div>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
-      <EasternCataloguePanel token={token} onSaved={handleCatalogueSaved} />
-      <p>
-        {data.research.locationCount} research locations and {data.research.routePairCount} pairs
-        imported as {data.research.directionalRouteCount} separate directions. Collected{" "}
-        {data.research.collectionDate}. New research routes start as drafts.
-      </p>
-      <p className="muted">
-        The workbook’s School Road → Umudike reference is ₦10,000 ÷ 9.8 km (suggested rate ₦
-        {data.research.suggestedRatePerKm}/km). Review and enter your own rate below.
-      </p>
-      <details className="research-details">
-        <summary>Research source details</summary>
-        <p>{data.research.workbook}</p>
-        <p>
-          SHA-256: <code>{data.research.sha256}</code>
-        </p>
-        <p>
-          Initial distances are reversible estimates. Editing one direction leaves the other
-          direction unchanged.
-        </p>
-      </details>
-      <DefaultRate
-        key={data.settings.defaultRatePerKm ?? "unset"}
-        token={token}
-        initial={data.settings.defaultRatePerKm ?? ""}
-        onSaved={() =>
-          saved(
-            "Default rate saved. Routes without an area rate use it; existing requests keep their saved fare.",
-          )
-        }
-      />
-      <PricingAreas token={token} data={data} onSaved={saved} />
-      <div className="section-heading">
-        <h3>Route catalogue</h3>
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={() => setSelection("new")}
-        >
-          Add route
-        </button>
-      </div>
-      <div className="pricing-filters">
-        <label>
-          Search routes
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(0);
-            }}
-            placeholder="Pickup, destination or pricing area"
-          />
-        </label>
-        <label>
-          Show
-          <Dropdown
-            label="Publication"
-            value={filter}
-            onValueChange={handleFilterChange}
-            options={[
-              { value: "all", label: "All routes" },
-              { value: "published", label: "Published" },
-              { value: "draft", label: "Drafts" },
-            ]}
-          />
-        </label>
-      </div>
-      <div className="route-list">
-        {matches.slice(currentPage * 20, (currentPage + 1) * 20).map((item) => (
+        <div className="pricing-page-actions">
+          <span className="count-badge">{publishedCount} published</span>
           <button
             type="button"
-            key={item.id}
-            className={`route-choice ${item.id === selection ? "selected" : ""}`}
-            aria-pressed={item.id === selection}
-            onClick={() => setSelection(item.id)}
+            className="button button-secondary"
+            onClick={() => setConfigOpen(true)}
           >
-            <strong>
-              {item.originName} → {item.destinationName}
-            </strong>
-            <span>
-              {item.distanceKm ? `${item.distanceKm} km` : "Distance needed"} ·{" "}
-              {item.published ? "Published" : "Draft"}
-            </span>
-            <span>
-              Pricing area: {areaNames.get(item.pricingAreaId ?? "") ?? "None · default rate"}
-            </span>
-            <span className="text-link">Review & edit →</span>
+            Config
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() =>
+              setEditor({ id: "new", open: true, type: routeType, originId: newPickupId })
+            }
+          >
+            Add Route
+          </button>
+        </div>
+      </div>
+      {error && <ToastMessage message={error} tone="error" />}
+      <div className="pricing-route-tabs" role="tablist" aria-label="Route categories">
+        {(
+          [
+            ["standard", "Places"],
+            ["airport", "Airport"],
+            ["hotel", "Hotel"],
+            ["restaurant", "Restaurants"],
+          ] as const
+        ).map(([type, label]) => (
+          <button
+            key={type}
+            id={`pricing-tab-${type}`}
+            type="button"
+            role="tab"
+            aria-selected={routeType === type}
+            aria-controls="pricing-route-panel"
+            className={routeType === type ? "active" : ""}
+            onClick={() => {
+              setRouteType(type);
+              setPickupSelection("");
+              setPage(0);
+            }}
+          >
+            {label}
           </button>
         ))}
-        {matches.length === 0 && <Message tone="info">No routes match your search.</Message>}
       </div>
-      <div className="action-row pagination">
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={currentPage === 0}
-          onClick={() => setPage(currentPage - 1)}
-        >
-          Previous
-        </button>
-        <span>
-          {matches.length} routes · Page {currentPage + 1} of {pageCount}
-        </span>
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={currentPage + 1 >= pageCount}
-          onClick={() => setPage(currentPage + 1)}
-        >
-          Next
-        </button>
+      <div
+        id="pricing-route-panel"
+        className="pricing-route-panel"
+        role="tabpanel"
+        aria-labelledby={`pricing-tab-${routeType}`}
+      >
+        <EasternCataloguePanel token={token} onSaved={handleCatalogueSaved} />
+        <div className="pricing-filters">
+          <label>
+            Pickup
+            <Dropdown
+              label="Route pickup filter"
+              value={pickupId}
+              onValueChange={(value) => {
+                setPickupSelection(value);
+                setPage(0);
+              }}
+              options={[
+                { value: ALL_PICKUPS, label: "All" },
+                ...pickups.map((location) => ({ value: location.id, label: location.name })),
+              ]}
+            />
+          </label>
+          <label>
+            Search routes
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(0);
+              }}
+              placeholder="Pickup, destination or pricing area"
+            />
+          </label>
+          <label>
+            Show
+            <Dropdown
+              label="Publication"
+              value={filter}
+              onValueChange={handleFilterChange}
+              options={[
+                { value: "all", label: "All routes" },
+                { value: "published", label: "Published" },
+                { value: "draft", label: "Drafts" },
+              ]}
+            />
+          </label>
+        </div>
+        <div className="route-list">
+          {matches.slice(currentPage * 20, (currentPage + 1) * 20).map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={`route-choice ${item.id === selection ? "selected" : ""}`}
+              aria-pressed={item.id === selection}
+              onClick={() => setSelection(item.id)}
+            >
+              <strong>
+                {item.originName} → {item.destinationName}
+              </strong>
+              <span>
+                {routePriceLabel(item, data.fares)} · {item.published ? "Published" : "Draft"}
+              </span>
+              <span>
+                Pricing area: {areaNames.get(item.pricingAreaId ?? "") ?? "None · default rate"}
+              </span>
+              <span className="text-link">Review & edit →</span>
+            </button>
+          ))}
+          {matches.length === 0 && <Message tone="info">No routes match your search.</Message>}
+        </div>
+        <div className="action-row pagination">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={currentPage === 0}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <span>
+            {matches.length} routes · Page {currentPage + 1} of {pageCount}
+          </span>
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={currentPage + 1 >= pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </button>
+        </div>
       </div>
+      <ConfirmationDialog
+        open={configOpen}
+        title="Pricing configuration"
+        description="Set the default rate and configure pricing areas."
+        cancelLabel="Done"
+        onClose={() => setConfigOpen(false)}
+        footer={<span className="field-help">Each section saves independently.</span>}
+        className="pricing-config-dialog"
+      >
+        <div className="pricing-config-grid">
+          <DefaultRate
+            key={data.settings.defaultRatePerKm ?? "unset"}
+            token={token}
+            initial={data.settings.defaultRatePerKm ?? ""}
+            onSaved={() => saved("Default rate saved.")}
+          />
+          <PricingAreas token={token} data={data} onSaved={saved} />
+        </div>
+      </ConfirmationDialog>
       {(route || selection === "new") && (
         <RouteEditor
-          key={JSON.stringify([route ?? "new", data.settings, data.areas, data.fares])}
+          key={route?.id ?? `new-${editor?.type ?? routeType}-${editor?.originId ?? newPickupId}`}
+          initialOriginId={editor?.originId ?? newPickupId}
+          open={editor?.open ?? false}
           token={token}
           data={data}
           route={route}
+          initialType={editor?.type ?? "standard"}
           onSaved={saved}
+          onClose={closeEditor}
         />
       )}
     </section>
@@ -342,12 +425,7 @@ function DefaultRate({
   return (
     <div className="pricing-card">
       <h3>Default rate per kilometre</h3>
-      <p>
-        Active fixed prices take priority, then the route’s area rate. Routes without an area rate
-        use distance × this default rate. Clearing it makes routes without a fixed price or area
-        rate unavailable.
-      </p>
-      {error && <Message tone="error">{error}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       <form className="stack-form" onSubmit={save}>
         <fieldset disabled={busy} className="plain-fieldset">
           <div className="form-grid">
@@ -397,10 +475,6 @@ function PricingAreas({
   return (
     <section className="pricing-card" aria-label="Pricing areas">
       <h3>Pricing areas</h3>
-      <p>
-        Assign one area to each route. If its rate is blank, the default rate applies. Fixed route
-        prices always take priority.
-      </p>
       <label>
         Choose an area to edit
         <Dropdown
@@ -416,20 +490,13 @@ function PricingAreas({
           ]}
         />
       </label>
-      {!data.areas.length && (
-        <p className="muted">
-          No pricing areas yet. Existing routes continue to use fixed or default prices.
-        </p>
-      )}
       <AreaEditor
         key={JSON.stringify([area ?? "new", data.settings])}
         token={token}
         area={area}
         defaultRate={data.settings.defaultRatePerKm}
         onSaved={async (result) => {
-          await onSaved(
-            "Pricing area saved. New quotes use the applicable rate; existing requests keep their saved fare.",
-          );
+          await onSaved("Pricing area saved.");
           setSelected(result.id);
         }}
       />
@@ -487,7 +554,7 @@ function AreaEditor({
   return (
     <form className="stack-form" onSubmit={save}>
       <h4>{area ? "Edit pricing area" : "Add pricing area"}</h4>
-      {error && <Message tone="error">{error}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       <fieldset className="plain-fieldset" disabled={busy}>
         <div className="form-grid">
           <label>
@@ -505,7 +572,7 @@ function AreaEditor({
               inputMode="decimal"
               value={rate}
               onChange={(event) => setRate(event.target.value)}
-              placeholder="Blank uses the default rate"
+              placeholder={defaultRate ? `Default: ₦${defaultRate}/km` : "Use default rate"}
             />
           </label>
           <label>
@@ -517,11 +584,6 @@ function AreaEditor({
             />
           </label>
         </div>
-        <p className="muted">
-          Leave the area rate blank to use the default rate
-          {defaultRate ? ` of ₦${defaultRate}/km` : " (currently unset)"}. Rates keep their decimal
-          precision; only the final fare rounds up to ₦50.
-        </p>
         <Preview value={preview} />
         <button
           type="submit"
@@ -535,49 +597,101 @@ function AreaEditor({
   );
 }
 
+function currentFixedFare(fares: FareRule[], originId: string, destinationId: string) {
+  return fares.find(
+    (fare) =>
+      fare.active &&
+      fare.originId === originId &&
+      fare.destinationId === destinationId &&
+      fare.effectiveFrom <= today(),
+  );
+}
+
+function routePriceLabel(route: ServiceRoute, fares: FareRule[]): string {
+  const fixed =
+    route.pricingMode !== "distance" &&
+    currentFixedFare(fares, route.originId, route.destinationId);
+  return fixed
+    ? formatNaira(fixed.roundedAmountKobo ?? fixed.amountKobo)
+    : route.distanceKm
+      ? `${route.distanceKm} km`
+      : "Price not set";
+}
+
 function RouteEditor({
+  open,
   token,
   data,
   route,
+  initialType,
+  initialOriginId,
   onSaved,
+  onClose,
 }: {
+  open: boolean;
   token: string;
   data: PricingOverview;
   route?: ServiceRoute;
+  initialType: JourneyType;
+  initialOriginId: string;
   onSaved: (message: string, route?: ServiceRoute) => Promise<void>;
+  onClose: () => void;
 }) {
-  const [originId, setOriginId] = useState(route?.originId ?? "");
+  const [originId, setOriginId] = useState(route?.originId ?? initialOriginId);
   const [destinationId, setDestinationId] = useState(route?.destinationId ?? "");
+  const [pricingMode, setPricingMode] = useState<"fixed" | "distance">(
+    route?.pricingMode ?? "fixed",
+  );
+  const [fixedAmount, setFixedAmount] = useState(() => {
+    const fare = route && currentFixedFare(data.fares, route.originId, route.destinationId);
+    return fare ? String(fare.amountKobo / 100) : "";
+  });
   const [distance, setDistance] = useState(route?.distanceKm ?? "");
-  const [note, setNote] = useState(route?.distanceNote ?? "");
-  const [published, setPublished] = useState(route?.published ?? false);
   const [pricingAreaId, setPricingAreaId] = useState(route?.pricingAreaId ?? "");
-  const [date, setDate] = useState(today);
+  const [published, setPublished] = useState(route?.published ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [editingFare, setEditingFare] = useState<FareRule>();
+  const lock = useRef(false);
+  const { fieldErrors, handleBlur, handleChange, validate } = useBookingValidation();
+  const usesDistance = pricingMode === "distance" || !fixedAmount.trim();
+  const origin = data.locations.find((location) => location.id === originId);
+  const destination = data.locations.find((location) => location.id === destinationId);
+  const direction = classifyTransfer(origin, destination);
   const preview = usePreview(
     token,
-    originId && destinationId
+    originId && destinationId && (usesDistance ? distance.trim() : fixedAmount.trim())
       ? {
           originId,
           destinationId,
-          date,
-          distanceKm: distance || null,
-          defaultRatePerKm: data.settings.defaultRatePerKm,
-          pricingAreaId: pricingAreaId || null,
-          rules: data.fares.filter(
-            (fare) => fare.originId === originId && fare.destinationId === destinationId,
-          ),
+          date: today(),
+          mode: usesDistance ? "distance" : "fixed",
+          ...(usesDistance
+            ? { distanceKm: distance || null, pricingAreaId: pricingAreaId || null }
+            : { fixedAmountNaira: fixedAmount.trim() }),
         }
       : null,
   );
-  const fares = data.fares.filter(
-    (fare) => fare.originId === originId && fare.destinationId === destinationId,
+  const pickups = data.locations.filter((location) =>
+    initialType === "standard"
+      ? location.category === "place" || isTownHub(location)
+      : location.category === initialType,
   );
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (lock.current || !validate(event.currentTarget)) return;
+    if (
+      (published || (!usesDistance && fixedAmount.trim())) &&
+      (preview.pending || !preview.fare)
+    ) {
+      setError(
+        preview.pending
+          ? "Wait for the fare preview, then save again."
+          : preview.error || "Set a fixed price or distance and rate before publishing.",
+      );
+      return;
+    }
+    lock.current = true;
     setBusy(true);
     setError("");
     try {
@@ -587,131 +701,165 @@ function RouteEditor({
         body: {
           originId,
           destinationId,
-          distanceKm: distance || null,
-          distanceNote: note,
           published,
+          pricingMode,
+          ...(pricingMode === "fixed" ? { fixedAmountNaira: fixedAmount.trim() || null } : {}),
+          distanceKm: distance || null,
           pricingAreaId: pricingAreaId || null,
+          airportDirection: direction?.endsWith("_airport") ? direction : null,
+          hotelDirection: direction?.endsWith("_hotel") ? direction : null,
+          restaurantDirection: direction?.endsWith("_restaurant") ? direction : null,
         },
       });
-      await onSaved("Route saved for this direction only.", result);
-    } catch (error) {
-      setError(failureText(error));
+      await onSaved("Route saved.", result);
+      onClose();
+    } catch (failure) {
+      setError(failureText(failure));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
-  async function deactivate(fare: FareRule) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await apiFetch(`/owner/fare-rules/${fare.id}`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-        body: { ...fare, active: false },
-      });
-      setEditingFare(undefined);
-      await onSaved(
-        "Fixed price deactivated. The next eligible fixed price, area rate or default rate now applies.",
-      );
-    } catch (error) {
-      setError(failureText(error));
-    } finally {
-      setBusy(false);
-    }
-  }
+
   return (
-    <div id="route-editor" className="pricing-card route-editor">
-      <h3>{route ? `${route.originName} → ${route.destinationName}` : "Add a direction"}</h3>
-      {error && <Message tone="error">{error}</Message>}
-      {route?.sourceUrl && (
-        <div className="research-note">
-          <a href={route.sourceUrl} target="_blank" rel="noreferrer">
-            Open research route in Google Maps ↗
-          </a>
-          <p>
-            Research distance: {route.researchDistanceKm} km · {route.sourceLabel} · Collected{" "}
-            {route.collectedAt}
-          </p>
-          <p className="muted">
-            Workbook Routes row {route.sourceRow}: {route.sourcePairKey}. Reverse directions
-            initially share this distance and source.
-          </p>
-        </div>
-      )}
-      <form className="stack-form" onSubmit={save}>
-        <fieldset disabled={busy} className="plain-fieldset">
+    <ConfirmationDialog
+      open={open}
+      title={route ? `${route.originName} → ${route.destinationName}` : "Add route"}
+      description="Set the pickup, destination and fare."
+      descriptionClassName="sr-only"
+      className="route-editor-dialog"
+      cancelLabel="Cancel"
+      showClose
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      footer={
+        <button
+          type="submit"
+          form="route-editor-form"
+          className="button button-primary"
+          disabled={busy}
+        >
+          {busy ? "Saving…" : "Save route"}
+        </button>
+      }
+    >
+      <form
+        id="route-editor-form"
+        className="stack-form"
+        onSubmit={save}
+        onBlur={handleBlur}
+        onChange={handleChange}
+        noValidate
+      >
+        <fieldset className="plain-fieldset" disabled={busy}>
           <div className="form-grid">
-            <label>
-              Route pickup
+            <BookingField name="originId" label="Pickup" required error={fieldErrors.originId}>
               <Dropdown
-                label="Route pickup"
+                id="booking-originId"
+                name="originId"
+                label="Pickup"
                 value={originId}
-                onValueChange={setOriginId}
-                disabled={Boolean(route) || busy}
+                disabled={Boolean(route)}
                 required
+                invalid={Boolean(fieldErrors.originId)}
                 placeholder="Choose pickup"
-                options={data.locations.map((item) => ({ value: item.id, label: item.name }))}
+                onValueChange={(value) => {
+                  setOriginId(value);
+                  setDestinationId("");
+                }}
+                options={(route && origin ? [origin] : pickups).map((location) => ({
+                  value: location.id,
+                  label: location.name,
+                }))}
               />
-            </label>
-            <label>
-              Route destination
+            </BookingField>
+            <BookingField
+              name="destinationId"
+              label="Destination"
+              required
+              error={fieldErrors.destinationId}
+            >
               <Dropdown
-                label="Route destination"
+                id="booking-destinationId"
+                name="destinationId"
+                label="Destination"
                 value={destinationId}
-                onValueChange={setDestinationId}
-                disabled={Boolean(route) || busy}
+                disabled={Boolean(route)}
                 required
+                invalid={Boolean(fieldErrors.destinationId)}
                 placeholder="Choose destination"
+                onValueChange={setDestinationId}
                 options={data.locations
-                  .filter((item) => item.id !== originId)
-                  .map((item) => ({ value: item.id, label: item.name }))}
+                  .filter((location) => location.id !== originId)
+                  .map((location) => ({ value: location.id, label: location.name }))}
               />
-            </label>
+            </BookingField>
             <label>
-              Pricing area
+              Pricing
               <Dropdown
-                label="Pricing area"
-                value={pricingAreaId}
-                onValueChange={setPricingAreaId}
-                disabled={busy}
+                label="Pricing"
+                value={pricingMode}
+                onValueChange={(value) => setPricingMode(value as "fixed" | "distance")}
                 options={[
-                  { value: "", label: "No area · use default rate" },
-                  ...data.areas.map((area) => ({
-                    value: area.id,
-                    label: `${area.name} · ${area.ratePerKm ? `₦${area.ratePerKm}/km` : "Default rate"}`,
-                  })),
+                  { value: "fixed", label: "Fixed price" },
+                  { value: "distance", label: "By distance" },
                 ]}
               />
             </label>
-            <label>
-              Distance (km)
-              <input
-                inputMode="decimal"
-                value={distance}
-                onChange={(event) => setDistance(event.target.value)}
-                placeholder="Required for distance pricing"
-              />
-            </label>
-            <label>
-              Preview pickup date
-              <input
-                type="date"
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
-                required
-              />
-            </label>
+            {pricingMode === "fixed" && (
+              <BookingField
+                name="fixedAmount"
+                label="Fixed price (₦)"
+                error={fieldErrors.fixedAmount}
+              >
+                <input
+                  id="booking-fixedAmount"
+                  name="fixedAmount"
+                  inputMode="decimal"
+                  value={fixedAmount}
+                  onChange={(event) => setFixedAmount(event.target.value)}
+                  pattern="\d+(\.\d{1,2})?"
+                  aria-invalid={Boolean(fieldErrors.fixedAmount)}
+                  aria-describedby="booking-fixedAmount-help"
+                />
+              </BookingField>
+            )}
+            {usesDistance && (
+              <>
+                <BookingField
+                  name="routeDistance"
+                  label="Distance (km)"
+                  required={published}
+                  error={fieldErrors.routeDistance}
+                >
+                  <input
+                    id="booking-routeDistance"
+                    name="routeDistance"
+                    inputMode="decimal"
+                    value={distance}
+                    onChange={(event) => setDistance(event.target.value)}
+                    required={published}
+                    pattern="\d+(\.\d+)?"
+                    aria-invalid={Boolean(fieldErrors.routeDistance)}
+                    aria-describedby="booking-routeDistance-help"
+                  />
+                </BookingField>
+                <label>
+                  Pricing area
+                  <Dropdown
+                    label="Pricing area"
+                    value={pricingAreaId}
+                    onValueChange={setPricingAreaId}
+                    options={[
+                      { value: "", label: "Default rate" },
+                      ...data.areas.map((area) => ({ value: area.id, label: area.name })),
+                    ]}
+                  />
+                </label>
+              </>
+            )}
           </div>
-          <label>
-            Distance correction note
-            <input
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={500}
-              placeholder="Optional reason for changing the research distance"
-            />
-          </label>
           <Preview value={preview} />
           <label className="checkbox-label">
             <input
@@ -719,192 +867,10 @@ function RouteEditor({
               checked={published}
               onChange={(event) => setPublished(event.target.checked)}
             />
-            Publish this direction for customers
+            Published
           </label>
-          <p className="muted">
-            Publishing also publishes both locations. A usable price is required before publication.
-            Hiding this direction leaves other routes available.
-          </p>
-          <button
-            type="submit"
-            className="button button-primary"
-            disabled={
-              !originId || !destinationId || (published && !preview.fare) || preview.pending
-            }
-          >
-            {busy ? "Saving…" : "Save route"}
-          </button>
         </fieldset>
       </form>
-      {route ? (
-        <>
-          <h3>Fixed prices for this direction</h3>
-          <p>
-            The latest active price effective on the pickup date takes priority over area and
-            default rates. For a new price change, add a new rule; deactivate a rule to stop using
-            it.
-          </p>
-          <div className="data-list">
-            {fares.length ? (
-              fares.map((fare) => (
-                <div key={fare.id}>
-                  <strong>
-                    {formatNaira(fare.roundedAmountKobo ?? fare.amountKobo)} final · entered ₦
-                    {fare.amountKobo / 100}
-                  </strong>
-                  <span>
-                    From {fare.effectiveFrom} · {fare.active ? "Active" : "Inactive"}
-                  </span>
-                  <span className="action-row">
-                    <button
-                      type="button"
-                      className="text-button"
-                      disabled={busy}
-                      onClick={() => setEditingFare(fare)}
-                    >
-                      Edit price
-                    </button>
-                    {fare.active && (
-                      <button
-                        type="button"
-                        className="text-button"
-                        disabled={busy}
-                        onClick={() => void deactivate(fare)}
-                      >
-                        Deactivate
-                      </button>
-                    )}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className="muted">
-                No fixed prices. The area rate applies when set, otherwise the default rate.
-              </p>
-            )}
-          </div>
-          <FixedPriceEditor
-            key={editingFare ? JSON.stringify(editingFare) : "new"}
-            token={token}
-            route={route}
-            fare={editingFare}
-            onCancel={() => setEditingFare(undefined)}
-            onSaved={async () => {
-              setEditingFare(undefined);
-              await onSaved("Fixed price saved. Existing requests keep their original fare.");
-            }}
-          />
-        </>
-      ) : (
-        <p className="muted">Save this route as a draft first, then add its fixed price.</p>
-      )}
-    </div>
-  );
-}
-
-function FixedPriceEditor({
-  token,
-  route,
-  fare,
-  onCancel,
-  onSaved,
-}: {
-  token: string;
-  route: ServiceRoute;
-  fare?: FareRule;
-  onCancel: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const [amount, setAmount] = useState(fare ? String(fare.amountKobo / 100) : "");
-  const [date, setDate] = useState(fare?.effectiveFrom ?? today());
-  const [active, setActive] = useState(fare?.active ?? true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const preview = usePreview(
-    token,
-    amount && date
-      ? {
-          originId: route.originId,
-          destinationId: route.destinationId,
-          date,
-          mode: "fixed",
-          fixedAmountNaira: amount,
-        }
-      : null,
-  );
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await apiFetch(`/owner/fare-rules/${fare?.id ?? "new"}`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-        body: {
-          originId: route.originId,
-          destinationId: route.destinationId,
-          amountNaira: amount,
-          effectiveFrom: date,
-          active,
-        },
-      });
-      await onSaved();
-      if (!fare) {
-        setAmount("");
-        setDate(today());
-      }
-    } catch (error) {
-      setError(failureText(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form className="stack-form fixed-price-form" onSubmit={save}>
-      <h4>{fare ? "Edit fixed price" : "Add fixed price"}</h4>
-      {error && <Message tone="error">{error}</Message>}
-      <fieldset disabled={busy} className="plain-fieldset">
-        <div className="form-grid">
-          <label>
-            Fixed price (₦)
-            <input
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Effective from
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              required
-            />
-          </label>
-        </div>
-        <label className="checkbox-label">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(event) => setActive(event.target.checked)}
-          />
-          Active rule
-        </label>
-        <Preview value={preview} />
-        <div className="action-row">
-          <button type="submit" className="button button-primary" disabled={!preview.fare}>
-            {busy ? "Saving…" : "Save fixed price"}
-          </button>
-          {fare && (
-            <button type="button" className="button button-secondary" onClick={onCancel}>
-              Add a new price instead
-            </button>
-          )}
-        </div>
-      </fieldset>
-    </form>
+    </ConfirmationDialog>
   );
 }

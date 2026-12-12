@@ -2,6 +2,8 @@ import type { Actor, BookingStatus, RequestStatus } from "./config.js";
 import type { EmailState } from "./notifications.js";
 
 export interface ServiceLocation {
+  category?: LocationCategory;
+  archived?: boolean;
   id: string;
   name: string;
   landmark: string;
@@ -13,6 +15,8 @@ export interface ServiceLocation {
   researchCategory?: string;
   researchSourceUrl?: string;
 }
+
+export type LocationCategory = "place" | "hotel" | "restaurant" | "airport" | "area";
 
 export interface OperatingSchedule {
   id: string;
@@ -59,6 +63,9 @@ export interface FarePreview {
 }
 
 export interface PricingBreakdown {
+  restaurantDirection?: RestaurantDirection | null;
+  hotelDirection?: HotelDirection | null;
+  airportDirection?: AirportDirection | null;
   routeId: string;
   method: "fixed" | "distance";
   distanceKm: string | null;
@@ -79,6 +86,10 @@ export interface PricingArea {
 }
 
 export interface ServiceRoute {
+  pricingMode?: "fixed" | "distance";
+  restaurantDirection?: RestaurantDirection | null;
+  hotelDirection?: HotelDirection | null;
+  airportDirection?: AirportDirection | null;
   id: string;
   originId: string;
   destinationId: string;
@@ -95,6 +106,21 @@ export interface ServiceRoute {
   distanceNote: string;
   pricingAreaId: string | null;
 }
+
+export type AirportDirection = "to_airport" | "from_airport";
+export type HotelDirection = "to_hotel" | "from_hotel";
+export type RestaurantDirection = "to_restaurant" | "from_restaurant";
+export type TransferDirection = AirportDirection | HotelDirection | RestaurantDirection;
+export type JourneyType = "standard" | "airport" | "hotel" | "restaurant";
+export type CustomerRoute = Pick<
+  ServiceRoute,
+  | "id"
+  | "originId"
+  | "destinationId"
+  | "airportDirection"
+  | "hotelDirection"
+  | "restaurantDirection"
+>;
 
 export interface PricingSettings {
   defaultRatePerKm: string | null;

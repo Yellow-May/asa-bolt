@@ -11,6 +11,7 @@ import {
 } from "../../shared/config.js";
 import type {
   BookingCreationInput,
+  LocationCategory,
   FareRule,
   OperatingSchedule,
   ScheduleException,
@@ -32,6 +33,12 @@ import { importEasternRoadPrices } from "../infrastructure/eastern-road-prices.j
 import { importRouteResearch } from "../infrastructure/research.js";
 import { koboToNaira, nairaToKobo, roundNairaUpTo50 } from "../domain/pricing.js";
 import { seedDatabase } from "../infrastructure/seed.js";
+import { seedAirportRoutes } from "../infrastructure/airport-routes.js";
+import {
+  addRestaurantLocations,
+  enableInterchangeableRoutes,
+  syncServiceCatalogue,
+} from "../infrastructure/service-catalogue.js";
 import {
   createNotificationGateway,
   type NotificationGateway,
@@ -116,11 +123,17 @@ export function createRequestHandler(options: AppOptions = {}): RequestHandler {
   importRouteResearch(database);
   importEasternCatalogue(database);
   importEasternRoadPrices(database);
+  seedAirportRoutes(database);
+  syncServiceCatalogue(database);
+  addRestaurantLocations(database);
+  enableInterchangeableRoutes(database);
   const repository = new Repository(database);
   const email = new CustomerEmail(env, database, options.emailFetch);
   const whatsapp = new CustomerEmail(env, database, options.emailFetch, "whatsapp");
   const pricing = new PricingService(database, repository);
   const routing = new RoadRouting(database, env, options.routingFetch);
+  const easternCatalogue = new EasternCatalogue(database, repository, { routing, pricing });
+  easternCatalogue.initializeSavedPrices();
   const calendar = new GoogleCalendar(
     database,
     repository,
@@ -134,7 +147,7 @@ export function createRequestHandler(options: AppOptions = {}): RequestHandler {
     repository,
     pricing,
     mapPricing: new MapPricing({ database, repository, pricing, routing }),
-    easternCatalogue: new EasternCatalogue(database, repository, { routing, pricing }),
+    easternCatalogue,
     bookings: new BookingApplication(
       repository,
       options.notifications ?? createNotificationGateway(env, { separateBookingEmail: true }),
@@ -337,7 +350,23 @@ async function routeApi(
       200,
       runtime.pricing
         .routes(true)
-        .map(({ id, originId, destinationId }) => ({ id, originId, destinationId })),
+        .map(
+          ({
+            id,
+            originId,
+            destinationId,
+            airportDirection,
+            hotelDirection,
+            restaurantDirection,
+          }) => ({
+            id,
+            originId,
+            destinationId,
+            airportDirection,
+            hotelDirection,
+            restaurantDirection,
+          }),
+        ),
     );
   if (request.method === "GET" && parts[0] === "availability")
     return availability(response, runtime, url);
@@ -676,8 +705,15 @@ async function routeOwner(
         destinationId: requiredText(input.destinationId, "Destination"),
         distanceKm: input.distanceKm,
         published: input.published === true,
-        distanceNote: optionalText(input.distanceNote),
+        ...("distanceNote" in input ? { distanceNote: optionalText(input.distanceNote) } : {}),
         ...("pricingAreaId" in input ? { pricingAreaId: input.pricingAreaId } : {}),
+        ...("pricingMode" in input ? { pricingMode: input.pricingMode } : {}),
+        ...("fixedAmountNaira" in input ? { fixedAmountNaira: input.fixedAmountNaira } : {}),
+        ...("airportDirection" in input ? { airportDirection: input.airportDirection } : {}),
+        ...("hotelDirection" in input ? { hotelDirection: input.hotelDirection } : {}),
+        ...("restaurantDirection" in input
+          ? { restaurantDirection: input.restaurantDirection }
+          : {}),
       }),
     );
   }
@@ -837,7 +873,13 @@ function saveException(
 
 function saveLocation(response: ServerResponse, runtime: Runtime, id: string, body: unknown): void {
   const input = asRecord(body);
+  const category =
+    optionalText(input.category) ||
+    (id && id !== "new" ? runtime.repository.getLocation(id).category : "place");
+  if (!["place", "hotel", "restaurant", "airport", "area"].includes(category ?? ""))
+    throw new HttpError(400, "Choose a valid location section.");
   const location: ServiceLocation = {
+    category: category as LocationCategory,
     id: !id || id === "new" ? randomUUID() : id,
     name: requiredText(input.name, "Location name"),
     landmark: requiredText(input.landmark, "Landmark"),
@@ -846,7 +888,7 @@ function saveLocation(response: ServerResponse, runtime: Runtime, id: string, bo
     published: input.published !== false,
   };
   runtime.repository.saveLocation(location);
-  sendJson(response, 200, location);
+  sendJson(response, 200, runtime.repository.getLocation(location.id));
 }
 
 function saveFare(response: ServerResponse, runtime: Runtime, id: string, body: unknown): void {

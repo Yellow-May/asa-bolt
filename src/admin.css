@@ -260,3 +260,88 @@
   border-color: var(--leaf);
   background: var(--leaf-soft);
 }
+
+.route-editor-dialog {
+  width: min(800px, calc(100vw - 32px));
+}
+.route-editor-dialog .confirmation-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.route-editor-dialog .confirmation-header h2 {
+  overflow-wrap: anywhere;
+}
+.route-editor-dialog .dialog-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.route-editor-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.route-editor-sections [aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+.route-editor-dialog .fixed-price-form {
+  margin-top: 1rem;
+}
+.route-editor-dialog .fixed-price-form h4 {
+  margin: 0;
+}
+.route-editor-dialog .fixed-price-form:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.hotel-routes > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.location-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.location-sections [aria-pressed="true"] {
+  color: var(--leaf);
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+.hotel-routes[open] > summary {
+  margin-bottom: 1rem;
+}
+.hotel-route-choice {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+.hotel-route-choice strong {
+  overflow-wrap: anywhere;
+}
+.hotel-route-choice .button {
+  font-size: 0.8125rem;
+  padding: 0.5rem 0.625rem;
+}
+.hotel-route-choice [aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}

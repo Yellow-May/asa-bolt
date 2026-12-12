@@ -12,7 +12,7 @@ import type {
   OperatingSchedule,
   ScheduleException,
   ServiceLocation,
-  ServiceRoute,
+  CustomerRoute,
   RequestHistory,
 } from "../shared/contracts";
 
@@ -82,12 +82,12 @@ export async function fetchFare(
 
 export async function fetchCustomerSetup(): Promise<{
   locations: ServiceLocation[];
-  routes: Pick<ServiceRoute, "id" | "originId" | "destinationId">[];
+  routes: CustomerRoute[];
   availability: AvailableSchedule[];
 }> {
   const [locations, routes] = await Promise.all([
     getLocations(),
-    request<Pick<ServiceRoute, "id" | "originId" | "destinationId">[]>("/routes"),
+    request<CustomerRoute[]>("/routes"),
   ]);
   return {
     locations,

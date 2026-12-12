@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BRAND_CONFIG } from "../../shared/config";
 import type {
@@ -32,7 +34,6 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
     new URLSearchParams(window.location.search).has("calendar") ? "calendar" : "queue",
   );
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -82,7 +83,7 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
         body: { password },
       });
       if (!rememberOwnerToken(result.token))
-        setNotice("You are signed in, but this browser could not remember your session.");
+        notify("You are signed in, but this browser could not remember your session.");
       setToken(result.token);
       setPassword("");
     } catch (failure) {
@@ -113,7 +114,6 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
     forgetOwnerToken();
     setToken("");
     setSnapshot(undefined);
-    setNotice("");
   }
   async function handleReview(event: React.MouseEvent<HTMLButtonElement>) {
     const status = event.currentTarget.dataset.status ?? "";
@@ -135,7 +135,7 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
         },
       });
       await loadSnapshot(token);
-      setNotice(`Route review ${status}.`);
+      notify(`Route review ${status}.`);
     } catch (failure) {
       setError(
         failure instanceof Error ? failure.message : "Could not review this location request.",
@@ -153,7 +153,7 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
         </button>
         <div className="eyebrow">Private dispatch desk</div>
         <h1>Admin sign-in</h1>
-        {error && <Message tone="error">{error}</Message>}
+        {error && <ToastMessage message={error} tone="error" />}
         <form className="stack-form" onSubmit={handleLogin}>
           <label>
             Password
@@ -202,8 +202,7 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
           </button>
         </div>
       </header>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       {loading && <Message tone="info">Loading admin data…</Message>}
       <nav className="tab-nav" aria-label="Admin sections">
         {(
@@ -224,7 +223,6 @@ export function OwnerPage({ onBack }: OwnerPageProps) {
             key={item}
             onClick={() => {
               setTab(item);
-              setNotice("");
             }}
           >
             {tabTitle(item)}

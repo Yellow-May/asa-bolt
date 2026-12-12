@@ -1314,6 +1314,74 @@ legend {
 .pricing-content > p {
   margin: 0;
 }
+.pricing-content > .section-heading {
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.pricing-page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+.pricing-route-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.pricing-route-tabs button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0.7rem 1.15rem 0.6rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pricing-route-tabs button:hover {
+  color: var(--leaf);
+  background: var(--leaf-soft);
+}
+.pricing-route-tabs button.active,
+.pricing-route-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--orange);
+  color: var(--leaf);
+}
+.pricing-route-tabs button:focus-visible {
+  position: relative;
+  outline: 2px solid var(--leaf);
+  outline-offset: -3px;
+}
+.pricing-route-panel {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.pricing-route-panel .eastern-catalogue-panel {
+  margin: 0;
+}
+.pricing-config-dialog {
+  width: min(920px, calc(100vw - 32px));
+}
+.pricing-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.pricing-config-grid > .pricing-card {
+  min-width: 0;
+}
 .pricing-card {
   border: 1px solid var(--border, #ddd);
   border-radius: 1rem;
@@ -1335,6 +1403,31 @@ legend {
   min-width: 0;
   display: grid;
   gap: 0.5rem;
+  align-content: start;
+  line-height: 1.15;
+}
+.route-editor-dialog .form-grid label > input,
+.route-editor-dialog .form-grid label .dropdown-trigger {
+  margin-top: 0;
+}
+.pricing-filters label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.pricing-filters input {
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+}
+.pricing-filters .dropdown-trigger {
+  height: 44px;
+  min-height: 44px;
+  margin-top: 0;
+}
+.pricing-filters {
+  grid-template-columns: minmax(0, 1.5fr) minmax(190px, 0.8fr);
+  align-items: end;
+  gap: 0.875rem;
 }
 .route-list {
   display: grid;
@@ -1430,9 +1523,21 @@ legend {
   flex-shrink: 0;
 }
 @media (max-width: 600px) {
+  .pricing-content > .section-heading {
+    align-items: flex-start;
+  }
+  .pricing-page-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .pricing-route-tabs button {
+    min-height: 44px;
+    padding-inline: 0.8rem;
+  }
   .route-list,
   .pricing-filters,
-  .form-grid {
+  .form-grid,
+  .pricing-config-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .pagination {

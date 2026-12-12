@@ -3,7 +3,7 @@ import type {
   AvailableSchedule,
   MapPoint,
   ServiceLocation,
-  ServiceRoute,
+  CustomerRoute,
 } from "../../shared/contracts";
 import { CUSTOM_LOCATION, type BookingFieldErrors, type BookingFormValues } from "../booking-form";
 import { BookingField } from "./BookingField";
@@ -12,11 +12,14 @@ import { parseCoordinates } from "../../shared/map-points";
 import { TripRoadDistance } from "./TripRoadDistance";
 import { MapLocationPicker } from "./MapLocationPicker";
 import "../map.css";
+import { TransferJourneyFields, type TransferJourneyChange } from "./TransferJourneyFields";
+import { isTownHub } from "../../shared/service-area";
 
 interface BookingJourneyFieldsProps {
   form: BookingFormValues;
   locations: ServiceLocation[];
-  routes: Pick<ServiceRoute, "id" | "originId" | "destinationId">[];
+  routes: CustomerRoute[];
+  onJourneyChange: TransferJourneyChange;
   availability: AvailableSchedule[];
   checkingDate: boolean;
   dateError: string;
@@ -46,6 +49,7 @@ export function BookingJourneyFields({
   onDateChange,
   onTimeChange,
   onPinChange,
+  onJourneyChange,
 }: BookingJourneyFieldsProps) {
   const handleOriginPin = useCallback(
     (point: MapPoint) => onPinChange("originPin", point),
@@ -61,8 +65,12 @@ export function BookingJourneyFields({
   const selectedWindow = windows.find(
     (item) => pickupTime >= item.startTime && pickupTime < item.endTime,
   );
-  const pickupLocations = locations.filter((location) =>
-    routes.some((route) => route.originId === location.id),
+  const pickupLocations = locations.filter(
+    (location) =>
+      (form.journeyType === "standard"
+        ? (location.category ?? "place") === "place" || isTownHub(location)
+        : location.category === form.journeyType) &&
+      routes.some((route) => route.originId === location.id),
   );
   const destinations = locations.filter(
     (location) =>
@@ -109,106 +117,115 @@ export function BookingJourneyFields({
   return (
     <fieldset className="booking-section" disabled={submitting}>
       <legend className="sr-only">Your journey</legend>
-      <div className="booking-fields-row">
-        <BookingField
-          name="originId"
-          label="Pickup location"
-          required
-          error={errors.originId}
-          action={
-            <MapLocationPicker
-              label="Pickup"
-              point={
-                form.originPin ??
-                parseCoordinates(
-                  locations.find((item) => item.id === form.originId)?.coordinates ?? "",
-                )
-              }
-              onChoose={handleOriginPin}
-            />
-          }
-        >
-          <Dropdown
-            id="booking-originId"
+      <TransferJourneyFields
+        form={form}
+        routes={routes}
+        locations={locations}
+        errors={errors}
+        onChange={onJourneyChange}
+      />
+      {form.journeyType !== "airport" && (
+        <div className="booking-fields-row">
+          <BookingField
             name="originId"
             label="Pickup location"
-            value={form.originId}
-            onValueChange={handlePickupChange}
             required
-            invalid={Boolean(errors.originId)}
-            placeholder="Choose pickup location"
-            options={locationOptions(pickupLocations)}
-          />
-
-          {form.originId === CUSTOM_LOCATION && (
-            <BookingField
-              name="customOrigin"
-              label="Enter pickup location"
-              required
-              error={errors.customOrigin}
-            >
-              <input
-                id="booking-customOrigin"
-                name="customOrigin"
-                value={form.customOrigin}
-                onChange={handleTextChange}
-                maxLength={120}
-                required
-                aria-invalid={Boolean(errors.customOrigin)}
+            error={errors.originId}
+            action={
+              <MapLocationPicker
+                label="Pickup"
+                point={
+                  form.originPin ??
+                  parseCoordinates(
+                    locations.find((item) => item.id === form.originId)?.coordinates ?? "",
+                  )
+                }
+                onChoose={handleOriginPin}
               />
-            </BookingField>
-          )}
-        </BookingField>
-        <BookingField
-          name="destinationId"
-          label="Destination"
-          required
-          error={errors.destinationId}
-          action={
-            <MapLocationPicker
-              label="Destination"
-              point={
-                form.destinationPin ??
-                parseCoordinates(
-                  locations.find((item) => item.id === form.destinationId)?.coordinates ?? "",
-                )
-              }
-              onChoose={handleDestinationPin}
+            }
+          >
+            <Dropdown
+              id="booking-originId"
+              name="originId"
+              label="Pickup location"
+              value={form.originId}
+              onValueChange={handlePickupChange}
+              required
+              invalid={Boolean(errors.originId)}
+              placeholder="Choose pickup location"
+              options={locationOptions(pickupLocations)}
             />
-          }
-        >
-          <Dropdown
-            id="booking-destinationId"
+
+            {form.originId === CUSTOM_LOCATION && (
+              <BookingField
+                name="customOrigin"
+                label="Enter pickup location"
+                required
+                error={errors.customOrigin}
+              >
+                <input
+                  id="booking-customOrigin"
+                  name="customOrigin"
+                  value={form.customOrigin}
+                  onChange={handleTextChange}
+                  maxLength={120}
+                  required
+                  aria-invalid={Boolean(errors.customOrigin)}
+                />
+              </BookingField>
+            )}
+          </BookingField>
+          <BookingField
             name="destinationId"
             label="Destination"
-            value={form.destinationId}
-            onValueChange={handleDestinationChange}
             required
-            invalid={Boolean(errors.destinationId)}
-            placeholder="Choose destination"
-            options={locationOptions(destinations)}
-          />
-
-          {form.destinationId === CUSTOM_LOCATION && (
-            <BookingField
-              name="customDestination"
-              label="Enter destination"
-              required
-              error={errors.customDestination}
-            >
-              <input
-                id="booking-customDestination"
-                name="customDestination"
-                value={form.customDestination}
-                onChange={handleTextChange}
-                maxLength={120}
-                required
-                aria-invalid={Boolean(errors.customDestination)}
+            error={errors.destinationId}
+            action={
+              <MapLocationPicker
+                label="Destination"
+                point={
+                  form.destinationPin ??
+                  parseCoordinates(
+                    locations.find((item) => item.id === form.destinationId)?.coordinates ?? "",
+                  )
+                }
+                onChoose={handleDestinationPin}
               />
-            </BookingField>
-          )}
-        </BookingField>
-      </div>
+            }
+          >
+            <Dropdown
+              id="booking-destinationId"
+              name="destinationId"
+              label="Destination"
+              value={form.destinationId}
+              onValueChange={handleDestinationChange}
+              required
+              invalid={Boolean(errors.destinationId)}
+              placeholder="Choose destination"
+              options={locationOptions(destinations)}
+            />
+
+            {form.destinationId === CUSTOM_LOCATION && (
+              <BookingField
+                name="customDestination"
+                label="Enter destination"
+                required
+                error={errors.customDestination}
+              >
+                <input
+                  id="booking-customDestination"
+                  name="customDestination"
+                  value={form.customDestination}
+                  onChange={handleTextChange}
+                  maxLength={120}
+                  required
+                  aria-invalid={Boolean(errors.customDestination)}
+                />
+              </BookingField>
+            )}
+          </BookingField>
+        </div>
+      )}
       <div className="booking-fields-row booking-date-row">
         <BookingField
           name="schedule"
@@ -254,7 +271,10 @@ export function BookingJourneyFields({
           />
         </BookingField>
       </div>
-      <BookingField name="pickupNote" label="Pickup note">
+      <BookingField
+        name="pickupNote"
+        label={form.journeyType !== "standard" ? "Pickup details" : "Pickup note"}
+      >
         <textarea
           id="booking-pickupNote"
           name="pickupNote"
@@ -262,7 +282,15 @@ export function BookingJourneyFields({
           maxLength={240}
           value={form.pickupNote}
           onChange={handleTextChange}
-          placeholder="Landmark or pickup details"
+          placeholder={
+            form.journeyType === "airport"
+              ? form.transferDirection === "from_airport"
+                ? "Terminal, flight number or meeting point"
+                : "Your pickup address or landmark"
+              : form.journeyType === "hotel"
+                ? "Pickup address, hotel entrance or meeting point"
+                : "Landmark or pickup details"
+          }
         />
       </BookingField>
       <TripRoadDistance form={form} locations={locations} />

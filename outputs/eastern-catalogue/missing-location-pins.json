@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Enugu Airport",
+    "category": "airport"
+  },
+  {
+    "name": "Owerri Airport",
+    "category": "airport"
+  },
+  {
+    "name": "PH Airport",
+    "category": "airport"
+  },
+  {
+    "name": "A12 Hotels — Ochendo Bypass",
+    "category": "hotel"
+  },
+  {
+    "name": "A12 Hotels — Umuwaya Road",
+    "category": "hotel"
+  },
+  {
+    "name": "Brookville Hotels & Suites",
+    "category": "hotel"
+  },
+  {
+    "name": "De Osden Hotel",
+    "category": "hotel"
+  },
+  {
+    "name": "Master Suites & Courts",
+    "category": "hotel"
+  },
+  {
+    "name": "Oxvera Hotel Limited",
+    "category": "hotel"
+  },
+  {
+    "name": "Paradise Crystal Hotel & Apartments",
+    "category": "hotel"
+  },
+  {
+    "name": "Rezos Continental Resort",
+    "category": "hotel"
+  },
+  {
+    "name": "TDTZON Hotel",
+    "category": "hotel"
+  },
+  {
+    "name": "Unique Life Continental Hotels & Suites",
+    "category": "hotel"
+  },
+  {
+    "name": "Villa Roy Hotel",
+    "category": "hotel"
+  },
+  {
+    "name": "Where Else Hotels & Suites",
+    "category": "hotel"
+  },
+  {
+    "name": "Afara",
+    "category": "place"
+  },
+  {
+    "name": "Agbama Housing Estate",
+    "category": "place"
+  },
+  {
+    "name": "Amachara",
+    "category": "place"
+  },
+  {
+    "name": "Amakama",
+    "category": "place"
+  },
+  {
+    "name": "Amuzukwu",
+    "category": "place"
+  },
+  {
+    "name": "Bank Road",
+    "category": "place"
+  },
+  {
+    "name": "Bende Road",
+    "category": "place"
+  },
+  {
+    "name": "Government College Umuahia",
+    "category": "place"
+  },
+  {
+    "name": "Igbere",
+    "category": "place"
+  },
+  {
+    "name": "Isuikwuato",
+    "category": "place"
+  },
+  {
+    "name": "Item",
+    "category": "place"
+  },
+  {
+    "name": "Lodu (Dozie Way)",
+    "category": "place"
+  },
+  {
+    "name": "Low Cost Housing Estate",
+    "category": "place"
+  },
+  {
+    "name": "Ohiya",
+    "category": "place"
+  },
+  {
+    "name": "Old Umuahia",
+    "category": "place"
+  },
+  {
+    "name": "Olokoro",
+    "category": "place"
+  },
+  {
+    "name": "Timber Market",
+    "category": "place"
+  },
+  {
+    "name": "Umuafai",
+    "category": "place"
+  },
+  {
+    "name": "Umudike",
+    "category": "place"
+  },
+  {
+    "name": "Uzuakoli",
+    "category": "place"
+  },
+  {
+    "name": "World Bank Housing Estate",
+    "category": "place"
+  },
+  {
+    "name": "Bistro23 NG",
+    "category": "restaurant"
+  },
+  {
+    "name": "Chicken Republic — Azikiwe Road",
+    "category": "restaurant"
+  },
+  {
+    "name": "Chopsy",
+    "category": "restaurant"
+  },
+  {
+    "name": "Jovit Fast Food & Supermarket — BCA Road",
+    "category": "restaurant"
+  },
+  {
+    "name": "Jovit — Bank Road",
+    "category": "restaurant"
+  },
+  {
+    "name": "Kilimanjaro Restaurant — Azikiwe Road",
+    "category": "restaurant"
+  },
+  {
+    "name": "Market Square — Umuahia",
+    "category": "restaurant"
+  },
+  {
+    "name": "Platter Grillz",
+    "category": "restaurant"
+  },
+  {
+    "name": "Roots Restaurant & Café",
+    "category": "restaurant"
+  }
+]

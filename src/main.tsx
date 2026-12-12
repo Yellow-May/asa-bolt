@@ -6,11 +6,14 @@ import "./styles.css";
 import "./booking.css";
 import "./controls.css";
 import "./admin.css";
+import "./toasts.css";
+import { ToastNotifications } from "./components/ToastNotifications";
 
 restoreOwnerRoute();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
+    <ToastNotifications />
   </StrictMode>,
 );

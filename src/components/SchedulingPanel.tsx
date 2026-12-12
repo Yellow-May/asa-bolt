@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { Dropdown } from "./Dropdown";
 import { useCallback, useRef, useState } from "react";
 import type { Booking, OperatingSchedule, ScheduleException } from "../../shared/contracts";
@@ -48,7 +50,6 @@ export function SchedulingPanel({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const active = bookings.filter((booking) => OCCUPIED_STATUSES.includes(booking.status));
   const pastCount = active.filter(
     (booking) => localPickupParts(booking.pickupAt).date < today(),
@@ -69,7 +70,7 @@ export function SchedulingPanel({
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
+
     try {
       await apiFetch(path, {
         method: "PATCH",
@@ -78,7 +79,7 @@ export function SchedulingPanel({
       });
       await onSaved();
       reset?.();
-      setNotice(message);
+      notify(message);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not save this schedule change.");
     } finally {
@@ -96,8 +97,7 @@ export function SchedulingPanel({
         </div>
         <span className="count-badge">{active.length} active rides</span>
       </div>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       <h3>Upcoming accepted rides</h3>
       <p>
         Possible scheduling conflicts flag other active rides on the same Lagos pickup date. Review

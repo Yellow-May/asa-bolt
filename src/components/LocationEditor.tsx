@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import type { MapPoint, ServiceLocation } from "../../shared/contracts";
+import type { LocationCategory, MapPoint, ServiceLocation } from "../../shared/contracts";
+import { LOCATION_CATEGORY_LABELS } from "../../shared/location-categories";
+import { Dropdown } from "./Dropdown";
 import { formatCoordinates, parseCoordinates, pointMapUrl } from "../../shared/map-points";
 import { MapLocationPicker } from "./MapLocationPicker";
 import { apiFetch } from "../api";
@@ -10,13 +12,21 @@ import { ConfirmationDialog } from "./ConfirmationDialog";
 interface LocationEditorProps {
   token: string;
   location?: ServiceLocation;
+  category?: LocationCategory;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }
 
-export function LocationEditor({ token, location, onClose, onSaved }: LocationEditorProps) {
+export function LocationEditor({
+  token,
+  location,
+  category = "place",
+  onClose,
+  onSaved,
+}: LocationEditorProps) {
   const [value, setValue] = useState(() => ({
     id: location?.id ?? "new",
+    category: location?.category ?? category,
     name: location?.name ?? "",
     landmark: location?.landmark ?? "",
     mapsUrl: location?.mapsUrl ?? "",
@@ -90,6 +100,21 @@ export function LocationEditor({ token, location, onClose, onSaved }: LocationEd
         onChange={handleChange}
         noValidate
       >
+        <label>
+          Section
+          <Dropdown
+            label="Location section"
+            value={value.category}
+            disabled={busy}
+            onValueChange={(category) =>
+              setValue((current) => ({ ...current, category: category as LocationCategory }))
+            }
+            options={Object.entries(LOCATION_CATEGORY_LABELS).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+          />
+        </label>
         <BookingField
           name="name"
           label="Name"

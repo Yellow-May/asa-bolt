@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { useRef, useState } from "react";
 import type { Booking, ConflictReview } from "../../shared/contracts";
 import { localPickupParts } from "../../shared/scheduling";
@@ -7,6 +9,7 @@ import { ConflictNotice } from "./ConflictNotice";
 import { Message } from "./Message";
 import { ScheduleChanges } from "./ScheduleChanges";
 import { EMAIL_STATE_LABELS } from "../../shared/notifications";
+import { TRANSFER_DIRECTION_LABELS } from "../../shared/transfer-routes";
 
 export function AdminRideDetails({
   booking,
@@ -18,13 +21,16 @@ export function AdminRideDetails({
   onSaved: () => Promise<void>;
 }) {
   const local = localPickupParts(booking.pickupAt);
+  const direction =
+    booking.fare.pricing?.airportDirection ??
+    booking.fare.pricing?.hotelDirection ??
+    booking.fare.pricing?.restaurantDirection;
   const [pickup, setPickup] = useState(`${local.date}T${local.time}`);
   const [revision, setRevision] = useState(booking.scheduleRevision ?? 0);
   const [reason, setReason] = useState("");
   const [review, setReview] = useState<ConflictReview>();
   const [preview, setPreview] = useState<ConflictReview>();
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const canEdit = ["requested", "confirmed"].includes(booking.status);
@@ -37,7 +43,6 @@ export function AdminRideDetails({
     setReview(undefined);
     setPreview(undefined);
     setError("");
-    setNotice("");
   }
   async function check() {
     if (lock.current) return;
@@ -79,9 +84,7 @@ export function AdminRideDetails({
       setReason("");
       setPreview(undefined);
       setReview(undefined);
-      setNotice(
-        "Schedule saved. Pickup changes send a customer update; the saved fare is preserved.",
-      );
+      notify("Schedule saved. Pickup changes send a customer update; the saved fare is preserved.");
       await onSaved();
     } catch (error) {
       if (error instanceof ApiError && error.review) setReview(error.review);
@@ -98,6 +101,12 @@ export function AdminRideDetails({
     <section className="admin-ride-details" aria-label={`Details for ${booking.reference}`}>
       <h3>Request details</h3>
       <dl className="detail-list">
+        {direction && (
+          <div>
+            <dt>Travel direction</dt>
+            <dd>{TRANSFER_DIRECTION_LABELS[direction]}</dd>
+          </div>
+        )}
         <div>
           <dt>Customer</dt>
           <dd>{booking.email || `${booking.customerName} · ${booking.phone}`}</dd>
@@ -212,8 +221,7 @@ export function AdminRideDetails({
           >
             Load current schedule
           </button>
-          {error && <Message tone="error">{error}</Message>}
-          {notice && <Message tone="success">{notice}</Message>}
+          {error && <ToastMessage message={error} tone="error" />}
           <form
             className="stack-form"
             onSubmit={(event) => {

@@ -1,8 +1,11 @@
-import type { ContactMethod, MapPoint } from "../shared/contracts";
+import type { JourneyType, TransferDirection, ContactMethod, MapPoint } from "../shared/contracts";
 
 export const CUSTOM_LOCATION = "__custom__";
 
 export const emptyBookingForm = {
+  journeyType: "standard" as JourneyType,
+  transferRoute: "",
+  transferDirection: "" as TransferDirection | "",
   contactMethod: "email" as ContactMethod,
   email: "",
   whatsappNumber: "",
@@ -29,6 +32,8 @@ export function isBookingControl(target: unknown): target is BookingControl {
 }
 
 const requiredMessages: Record<string, string> = {
+  transferRoute: "Choose your route.",
+  transferDirection: "Choose your travel direction.",
   originId: "Choose your pickup location.",
   destinationId: "Choose your destination.",
   schedule: "Choose an available pickup day.",

@@ -24,6 +24,22 @@ export class Database<Connection extends SqlConnection = DatabaseSync> {
       "CREATE INDEX IF NOT EXISTS bookings_status_pickup ON bookings(status, pickup_at)",
     );
     const routeColumns = this.connection.prepare("PRAGMA table_info(service_routes)").all();
+    if (!routeColumns.some((item) => item.name === "pricing_mode"))
+      this.connection.exec(
+        "ALTER TABLE service_routes ADD COLUMN pricing_mode TEXT NOT NULL DEFAULT 'fixed' CHECK(pricing_mode IN ('fixed', 'distance'))",
+      );
+    if (!routeColumns.some((item) => item.name === "restaurant_direction"))
+      this.connection.exec(
+        "ALTER TABLE service_routes ADD COLUMN restaurant_direction TEXT CHECK(restaurant_direction IN ('to_restaurant', 'from_restaurant'))",
+      );
+    if (!routeColumns.some((item) => item.name === "hotel_direction"))
+      this.connection.exec(
+        "ALTER TABLE service_routes ADD COLUMN hotel_direction TEXT CHECK(hotel_direction IN ('to_hotel', 'from_hotel'))",
+      );
+    if (!routeColumns.some((item) => item.name === "airport_direction"))
+      this.connection.exec(
+        "ALTER TABLE service_routes ADD COLUMN airport_direction TEXT CHECK(airport_direction IN ('to_airport', 'from_airport'))",
+      );
     if (!routeColumns.some((item) => item.name === "pricing_area_id"))
       this.connection.exec(
         "ALTER TABLE service_routes ADD COLUMN pricing_area_id TEXT REFERENCES pricing_areas(id)",
@@ -53,6 +69,14 @@ export class Database<Connection extends SqlConnection = DatabaseSync> {
         this.connection.exec(`ALTER TABLE bookings ADD COLUMN ${name} ${definition}`);
     }
     const locationColumns = this.connection.prepare("PRAGMA table_info(service_locations)").all();
+    if (!locationColumns.some((item) => item.name === "category"))
+      this.connection.exec(
+        "ALTER TABLE service_locations ADD COLUMN category TEXT NOT NULL DEFAULT 'place' CHECK(category IN ('place', 'hotel', 'restaurant', 'airport', 'area'))",
+      );
+    if (!locationColumns.some((item) => item.name === "archived"))
+      this.connection.exec(
+        "ALTER TABLE service_locations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0",
+      );
     const requestColumns = this.connection.prepare("PRAGMA table_info(location_requests)").all();
     for (const [name, definition] of [
       ["email", "TEXT NOT NULL DEFAULT ''"],

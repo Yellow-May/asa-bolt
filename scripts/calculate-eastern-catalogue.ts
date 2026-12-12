@@ -9,6 +9,12 @@ import { PricingService } from "../server/pricing.js";
 import { RoadRouting } from "../server/road-routing.js";
 import { snapshotDatabase } from "../server/backup.js";
 import { resolve } from "node:path";
+import {
+  addRestaurantLocations,
+  enableInterchangeableRoutes,
+  syncServiceCatalogue,
+} from "../server/infrastructure/service-catalogue.js";
+import { seedAirportRoutes } from "../server/infrastructure/airport-routes.js";
 
 const operation = process.argv[2] ?? "preview";
 if (!["preview", "activate"].includes(operation)) throw new Error("Use preview or activate.");
@@ -23,6 +29,10 @@ try {
   importRouteResearch(database);
   importEasternCatalogue(database);
   importEasternRoadPrices(database);
+  seedAirportRoutes(database);
+  syncServiceCatalogue(database);
+  addRestaurantLocations(database);
+  enableInterchangeableRoutes(database);
   const repository = new Repository(database);
   const pricing = new PricingService(database, repository);
   const routing = new RoadRouting(database, process.env);
@@ -37,7 +47,9 @@ try {
     ...result,
     defaultRatePerKm: pricing.settings().defaultRatePerKm,
     ...database.connection
-      .prepare("SELECT COUNT(*) AS routes, SUM(published) AS activeRoutes FROM service_routes")
+      .prepare(
+        "SELECT COUNT(*) AS routes, SUM(r.published) AS activeRoutes FROM service_routes r JOIN service_locations o ON o.id=r.origin_id JOIN service_locations d ON d.id=r.destination_id WHERE o.archived=0 AND d.archived=0",
+      )
       .get(),
   };
   if (operation === "activate") {

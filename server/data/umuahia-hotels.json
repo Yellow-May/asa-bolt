@@ -1,0 +1,79 @@
+{
+  "collectedAt": "2026-12-12",
+  "hotels": [
+    {
+      "id": "oxvera",
+      "name": "Oxvera Hotel Limited",
+      "address": "Ochendo Bypass, off Bende Road, Umuahia",
+      "sourceUrl": "https://busybuddiesng.com/business/oxvera-hotel-limited-umuahia"
+    },
+    {
+      "id": "de-osden",
+      "name": "De Osden Hotel",
+      "address": "Near Abia Tower, Umuahia",
+      "sourceUrl": "",
+      "verification": "Name and landmark supplied by user; independent listing not found"
+    },
+    {
+      "id": "paradise-crystal",
+      "name": "Paradise Crystal Hotel & Apartments",
+      "address": "Ochendo Bypass, off Bende Road, Umuahia",
+      "sourceUrl": "https://paradisecrystalhotel.com/"
+    },
+    {
+      "id": "brookville",
+      "name": "Brookville Hotels & Suites",
+      "address": "15 Macauley Street, by Azikiwe Road, Umuahia",
+      "sourceUrl": "https://brookvillehotels.com/"
+    },
+    {
+      "id": "rezos",
+      "name": "Rezos Continental Resort",
+      "address": "1a Rixos Avenue, by CBN Junction, off Bende Road, Umuahia",
+      "sourceUrl": "https://umuahiabusinessdirectory.com/"
+    },
+    {
+      "id": "unique-life",
+      "name": "Unique Life Continental Hotels & Suites",
+      "address": "Secretariat Road, Umuahia",
+      "sourceUrl": "https://www.crystalbeds.com.ng/hotels/unique-life-continental-hotels/01j5MMF"
+    },
+    {
+      "id": "master-suites",
+      "name": "Master Suites & Courts",
+      "address": "15 Omama Layout, BCA Road, Umuahia",
+      "sourceUrl": "https://www.places.com.ng/master-suites-and-courts-abia-state/"
+    },
+    {
+      "id": "tdtzon",
+      "name": "TDTZON Hotel",
+      "address": "TDTZON Drive, by 18 TDTZON Road, along Low Cost / Olokoro Road, Umuahia",
+      "sourceUrl": "https://www.crystalbeds.com.ng/index.php/hotels/tdtzon-hotel/CHu60yV"
+    },
+    {
+      "id": "villa-roy",
+      "name": "Villa Roy Hotel",
+      "address": "Mission Hill, Umuahia",
+      "sourceUrl": "https://ng.worldorgs.com/catalog/umuahia/hotel/villaroyhotel"
+    },
+    {
+      "id": "where-else",
+      "name": "Where Else Hotels & Suites",
+      "address": "13 Umuahia\u2013Ikot Ekpene Road, Umuahia",
+      "sourceUrl": "https://hotels.ng/hotel/1392897-where-else-hotels-and-suites"
+    },
+    {
+      "id": "a12",
+      "name": "A12 Hotels \u2014 Ochendo Bypass",
+      "address": "Ochendo Bypass, off Secretariat Road, Umuahia",
+      "sourceUrl": "https://stays.iariya.com/a12-hotels-ltd"
+    },
+    {
+      "id": "a12-umuwaya",
+      "name": "A12 Hotels \u2014 Umuwaya Road",
+      "address": "1 Umuwaya Road, Umu Obasi, Umuahia",
+      "sourceUrl": "https://www.travel4u.com.tw/en/hotel/detail/v2/2199568/",
+      "verification": "Second branch confirmed by user; street address from travel listing"
+    }
+  ]
+}

@@ -21,7 +21,7 @@
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "NODE_ENV": "production",
-    "ASA_BOLT_OWNER_NOTIFICATION_EMAIL": "yellow.may.21@gmail.com",
+    "ASA_BOLT_OWNER_NOTIFICATION_EMAIL": "asachukwuexpress@gmail.com",
     "ASA_BOLT_PUBLIC_APP_URL": "https://www.asa-express.com",
   },
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },

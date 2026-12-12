@@ -204,6 +204,7 @@
 .contact-method-choice > div {
   display: flex;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 .contact-method-choice label {
   display: inline-flex;

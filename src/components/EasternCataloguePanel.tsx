@@ -1,3 +1,5 @@
+import { ToastMessage } from "./ToastNotifications";
+import { notify } from "../notifications";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch } from "../api";
 import { ConfirmationDialog } from "./ConfirmationDialog";
@@ -6,6 +8,7 @@ interface CatalogueOverview {
   locations: number;
   possibleRoutes: number;
   configured: boolean;
+  missingPins: number;
 }
 
 export function EasternCataloguePanel({
@@ -19,7 +22,6 @@ export function EasternCataloguePanel({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const lock = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -50,15 +52,19 @@ export function EasternCataloguePanel({
         preserved: number;
         unavailable: number;
         published: number;
+        prefilled: number;
+        unpriced: number;
+        warning?: string;
       }>("/owner/eastern-catalogue", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: { publish: true },
       });
       await onSaved();
-      setNotice(
-        `${result.updated} road distances saved · ${result.published} routes activated · ${result.preserved} existing routes preserved · ${result.unavailable} unavailable.`,
+      notify(
+        `${result.prefilled} prices filled · ${result.published} routes activated${result.unpriced ? ` · ${result.unpriced} still need pricing data` : ""}.`,
       );
+      if (result.warning) notify(result.warning, "error");
       setOpen(false);
     } catch (failure) {
       setError(
@@ -74,10 +80,10 @@ export function EasternCataloguePanel({
   return (
     <section className="eastern-catalogue-panel" aria-label="South-East catalogue">
       <div>
-        <strong>South-East route prices</strong>
+        <strong>Route prices</strong>
         <p className="field-help">
           {overview
-            ? `${overview.locations} mapped centres · up to ${overview.possibleRoutes.toLocaleString()} directions`
+            ? `${overview.locations} mapped locations${overview.missingPins ? ` · ${overview.missingPins} need map pins` : ""}`
             : "Loading catalogue…"}
         </p>
       </div>
@@ -87,22 +93,13 @@ export function EasternCataloguePanel({
         onClick={handleOpen}
         disabled={busy}
       >
-        Calculate & activate routes
+        Prefill & activate routes
       </button>
-      {notice && (
-        <p role="status" className="field-help">
-          {notice}
-        </p>
-      )}
-      {!open && error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
+      {!open && error && <ToastMessage message={error} tone="error" />}
       <ConfirmationDialog
         open={open}
-        title="Calculate South-East route prices?"
-        description="Calculate road distances and activate routes with usable prices under your current rates. Existing distances and fixed prices stay in place."
+        title="Prefill and activate routes?"
+        description="Use road kilometres and configured rates to fill missing fixed prices and activate priced routes. Existing prices are kept."
         busy={busy}
         error={error}
         onClose={handleClose}
@@ -113,15 +110,10 @@ export function EasternCataloguePanel({
             onClick={handleCalculate}
             disabled={busy}
           >
-            {busy ? "Calculating…" : "Calculate & activate"}
+            {busy ? "Calculating…" : "Prefill & activate"}
           </button>
         }
-      >
-        <p>
-          OpenRouteService calculates each direction separately. Unreachable or unpriced routes
-          remain unavailable.
-        </p>
-      </ConfirmationDialog>
+      />
     </section>
   );
 }

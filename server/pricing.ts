@@ -18,6 +18,7 @@ import { HttpError } from "./errors.js";
 import type { ApplicationDatabase as Database } from "./infrastructure/database.js";
 import type { Repository } from "./infrastructure/repository.js";
 import { routeResearch } from "./infrastructure/research.js";
+import { localPickupParts } from "../shared/scheduling.js";
 
 type Row = Record<string, unknown>;
 export interface PricingDraft {
@@ -97,7 +98,8 @@ export class PricingService {
     const rows = this.database.connection
       .prepare(
         "SELECT r.*, o.name AS origin_name, d.name AS destination_name FROM service_routes r JOIN service_locations o ON o.id = r.origin_id JOIN service_locations d ON d.id = r.destination_id " +
-          (publishedOnly ? "WHERE r.published = 1 AND o.published = 1 AND d.published = 1 " : "") +
+          "WHERE o.archived = 0 AND d.archived = 0 " +
+          (publishedOnly ? "AND r.published = 1 AND o.published = 1 AND d.published = 1 " : "") +
           "ORDER BY o.name, d.name",
       )
       .all();
@@ -171,7 +173,10 @@ export class PricingService {
         : (area?.ratePerKm ?? null);
     const rate = areaRate ?? defaultRate;
     const fixed =
-      input.mode !== "distance" && input.originId && input.destinationId
+      input.mode !== "distance" &&
+      (input.mode === "fixed" || route?.pricingMode !== "distance") &&
+      input.originId &&
+      input.destinationId
         ? this.repository.findOptionalFare(input.originId, input.destinationId, input.date)
         : undefined;
     const fixedAmount =
@@ -201,6 +206,9 @@ export class PricingService {
         ? this.repository.getLocation(input.destinationId).name
         : "Example destination",
       pricing: {
+        airportDirection: route?.airportDirection ?? null,
+        hotelDirection: route?.hotelDirection ?? null,
+        restaurantDirection: route?.restaurantDirection ?? null,
         routeId: route?.id ?? "",
         method: fixedAmount ? "fixed" : "distance",
         distanceKm: distance,
@@ -223,12 +231,19 @@ export class PricingService {
       destinationId: string;
       distanceKm: unknown;
       published: boolean;
-      distanceNote: string;
+      distanceNote?: string;
       pricingAreaId?: unknown;
+      airportDirection?: unknown;
+      hotelDirection?: unknown;
+      restaurantDirection?: unknown;
+      pricingMode?: unknown;
+      fixedAmountNaira?: unknown;
     },
   ): ServiceRoute {
     const origin = this.repository.getLocation(input.originId);
     const destination = this.repository.getLocation(input.destinationId);
+    if (origin.archived || destination.archived)
+      throw new HttpError(400, "Choose locations from the current catalogue.");
     if (origin.id === destination.id) throw new HttpError(400, "Choose two different locations.");
     const distance = optionalDecimal(input.distanceKm, "Distance");
     const existing = this.database.connection
@@ -247,20 +262,98 @@ export class PricingService {
       "pricingAreaId" in input ? input.pricingAreaId : (existing?.pricing_area_id ?? null),
     );
     const savedId = existing ? id : randomUUID();
+    const pricingMode =
+      "pricingMode" in input ? input.pricingMode : (existing?.pricing_mode ?? "fixed");
+    if (pricingMode !== "fixed" && pricingMode !== "distance")
+      throw new HttpError(400, "Choose fixed price or distance pricing.");
+    const fixedAmount =
+      "fixedAmountNaira" in input
+        ? optionalDecimal(input.fixedAmountNaira, "Fixed price")
+        : undefined;
+    const fixedKobo = fixedAmount ? nairaToKobo(fixedAmount) : null;
+    const category = (["airport", "hotel", "restaurant"] as const).find(
+      (type) => origin.category === type || destination.category === type,
+    );
+    const inferredDirection =
+      !existing && category
+        ? origin.category === category
+          ? `from_${category}`
+          : `to_${category}`
+        : null;
+    const airportDirection =
+      "airportDirection" in input
+        ? input.airportDirection
+        : (existing?.airport_direction ?? (category === "airport" ? inferredDirection : null));
+    if (
+      airportDirection !== null &&
+      airportDirection !== "to_airport" &&
+      airportDirection !== "from_airport"
+    )
+      throw new HttpError(400, "Choose whether this route goes to or from the airport.");
+    const hotelDirection =
+      "hotelDirection" in input
+        ? input.hotelDirection
+        : (existing?.hotel_direction ?? (category === "hotel" ? inferredDirection : null));
+    if (hotelDirection !== null && hotelDirection !== "to_hotel" && hotelDirection !== "from_hotel")
+      throw new HttpError(400, "Choose whether this route goes to or from the hotel.");
+    const restaurantDirection =
+      "restaurantDirection" in input
+        ? input.restaurantDirection
+        : (existing?.restaurant_direction ??
+          (category === "restaurant" ? inferredDirection : null));
+    if (
+      restaurantDirection !== null &&
+      restaurantDirection !== "to_restaurant" &&
+      restaurantDirection !== "from_restaurant"
+    )
+      throw new HttpError(400, "Choose whether this route goes to or from the restaurant.");
+    if ([airportDirection, hotelDirection, restaurantDirection].filter(Boolean).length > 1)
+      throw new HttpError(400, "Choose one route type.");
     const db = this.database.connection;
     this.database.transaction(() => {
       db.prepare(
-        "INSERT INTO service_routes (id, origin_id, destination_id, distance_km, published, distance_note, pricing_area_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET distance_km=excluded.distance_km, published=excluded.published, distance_note=excluded.distance_note, pricing_area_id=excluded.pricing_area_id, updated_at=excluded.updated_at",
+        "INSERT INTO service_routes (id, origin_id, destination_id, distance_km, published, distance_note, pricing_area_id, airport_direction, hotel_direction, restaurant_direction, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET distance_km=excluded.distance_km, published=excluded.published, distance_note=excluded.distance_note, pricing_area_id=excluded.pricing_area_id, airport_direction=excluded.airport_direction, hotel_direction=excluded.hotel_direction, restaurant_direction=excluded.restaurant_direction, updated_at=excluded.updated_at",
       ).run(
         savedId,
         origin.id,
         destination.id,
         distance,
         input.published ? 1 : 0,
-        input.distanceNote.trim().slice(0, 500),
+        input.distanceNote === undefined
+          ? String(existing?.distance_note ?? "")
+          : input.distanceNote.trim().slice(0, 500),
         area?.id ?? null,
+        airportDirection,
+        hotelDirection,
+        restaurantDirection,
         new Date().toISOString(),
       );
+      db.prepare("UPDATE service_routes SET pricing_mode=? WHERE id=?").run(pricingMode, savedId);
+      if (fixedAmount !== undefined) {
+        const { date } = localPickupParts(new Date().toISOString());
+        if (fixedKobo === null) {
+          db.prepare(
+            "UPDATE fare_rules SET active=0 WHERE origin_id=? AND destination_id=? AND active=1",
+          ).run(origin.id, destination.id);
+        } else if (
+          this.repository.findOptionalFare(origin.id, destination.id, date)?.amountKobo !==
+          fixedKobo
+        ) {
+          this.repository.saveFare({
+            id: randomUUID(),
+            originId: origin.id,
+            destinationId: destination.id,
+            amountKobo: fixedKobo,
+            currency: BRAND_CONFIG.currency,
+            effectiveFrom: date,
+            active: true,
+          });
+        }
+      }
+      if (input.published && (fixedAmount !== undefined || pricingMode === "distance")) {
+        const { date } = localPickupParts(new Date().toISOString());
+        this.preview({ originId: origin.id, destinationId: destination.id, date });
+      }
       if (input.published)
         db.prepare("UPDATE service_locations SET published = 1 WHERE id IN (?, ?)").run(
           origin.id,
@@ -282,6 +375,19 @@ export class PricingService {
 
 function toRoute(row: Row): ServiceRoute {
   return {
+    pricingMode: row.pricing_mode === "distance" ? "distance" : "fixed",
+    restaurantDirection:
+      row.restaurant_direction === "to_restaurant" || row.restaurant_direction === "from_restaurant"
+        ? row.restaurant_direction
+        : null,
+    hotelDirection:
+      row.hotel_direction === "to_hotel" || row.hotel_direction === "from_hotel"
+        ? row.hotel_direction
+        : null,
+    airportDirection:
+      row.airport_direction === "to_airport" || row.airport_direction === "from_airport"
+        ? row.airport_direction
+        : null,
     id: String(row.id),
     originId: String(row.origin_id),
     destinationId: String(row.destination_id),

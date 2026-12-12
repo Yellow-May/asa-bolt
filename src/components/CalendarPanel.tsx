@@ -1,3 +1,5 @@
+import { notify } from "../notifications";
+import { ToastMessage } from "./ToastNotifications";
 import { ConfirmationDialog } from "./ConfirmationDialog";
 import { Dropdown } from "./Dropdown";
 import { useEffect, useState } from "react";
@@ -14,16 +16,11 @@ export function CalendarPanel({ token }: { token: string }) {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(() => {
-    const result = new URLSearchParams(window.location.search).get("calendar");
-    return result === "connected"
-      ? "Google account connected. Choose the calendar that should receive rides."
-      : "";
-  });
   const [disconnecting, setDisconnecting] = useState(false);
   const headers = { Authorization: `Bearer ${token}` };
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get("calendar");
+    if (result === "connected") notify("Google account connected. Choose a calendar.");
     if (result === "failed")
       setError(
         "Google Calendar could not be connected. Sign in and try again; check server credentials and Google permissions if it continues.",
@@ -62,7 +59,6 @@ export function CalendarPanel({ token }: { token: string }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await action();
     } catch (failure) {
@@ -75,7 +71,7 @@ export function CalendarPanel({ token }: { token: string }) {
     return (
       <section className="owner-content">
         <h2>Calendar</h2>
-        {error ? <Message tone="error">{error}</Message> : <p>Loading calendar settings…</p>}
+        {error ? <ToastMessage message={error} tone="error" /> : <p>Loading calendar settings…</p>}
         {error && (
           <button
             type="button"
@@ -112,8 +108,7 @@ export function CalendarPanel({ token }: { token: string }) {
           Refresh calendar updates
         </button>
       </div>
-      {error && <Message tone="error">{error}</Message>}
-      {notice && <Message tone="success">{notice}</Message>}
+      {error && <ToastMessage message={error} tone="error" />}
       <p>
         Accepted rides become private pickup markers in your chosen Google calendar. Rescheduling
         and cancellation update the same event. Manage rides in Asa Ride; changes made in Google do
@@ -212,7 +207,7 @@ export function CalendarPanel({ token }: { token: string }) {
                     data.calendarId || values.find((c) => c.primary)?.id || values[0]?.id || "",
                   );
                   await refresh();
-                  setNotice("Google access checked. Choose a writable calendar below.");
+                  notify("Google access checked. Choose a writable calendar below.");
                 })
               }
             >
@@ -253,7 +248,7 @@ export function CalendarPanel({ token }: { token: string }) {
                     setCalendars([]);
                     setDisconnecting(false);
                     await refresh();
-                    setNotice(
+                    notify(
                       "Calendar disconnected. Saved rides and existing Google events are unchanged.",
                     );
                   })
@@ -276,7 +271,7 @@ export function CalendarPanel({ token }: { token: string }) {
                   body: { calendarId: selected, expectedRevision: data.revision },
                 });
                 await refresh();
-                setNotice(
+                notify(
                   "Calendar saved. Upcoming accepted rides and queued changes will sync automatically.",
                 );
               });
@@ -360,7 +355,7 @@ export function CalendarPanel({ token }: { token: string }) {
                           body: { expectedRevision: update.revision },
                         });
                         await refresh();
-                        setNotice(
+                        notify(
                           "The latest calendar update is queued for retry. The booking is unchanged.",
                         );
                       })

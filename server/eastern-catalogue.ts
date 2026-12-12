@@ -7,6 +7,9 @@ import type { MapPoint, ServiceLocation } from "../shared/contracts.js";
 import type { RoadRouting } from "./road-routing.js";
 import { formatCoordinates, parseCoordinates, pointMapUrl } from "../shared/map-points.js";
 import { HttpError } from "./errors.js";
+import { isTownHub } from "../shared/service-area.js";
+import { randomUUID } from "node:crypto";
+import { BRAND_CONFIG } from "../shared/config.js";
 
 interface CatalogueEntry {
   location: ServiceLocation;
@@ -85,11 +88,28 @@ export class EasternCatalogue {
     const entries = this.entries();
     return {
       locations: entries.length,
+      missingPins:
+        this.repository
+          .listLocations()
+          .filter((location) => location.category !== "area" || isTownHub(location)).length -
+        entries.length,
       possibleRoutes: entries.length * (entries.length - 1),
       configured: this.services.routing.configured(),
-      source: "OpenStreetMap town centres",
+      source: "Saved location pins",
       collectedAt: source.collectedAt,
     };
+  }
+
+  initializeSavedPrices(): void {
+    const version = "kilometre-price-prefill-2026-12-12-v1";
+    const db = this.database.connection;
+    if (db.prepare("SELECT id FROM research_imports WHERE id=?").get(version)) return;
+    this.database.transaction(() => {
+      this.prefillAndActivateSavedRoutes();
+      db.prepare(
+        "INSERT INTO research_imports (id, source_sha256, imported_at) VALUES (?, ?, ?)",
+      ).run(version, "saved-kilometres-and-configured-rates", new Date().toISOString());
+    });
   }
 
   async calculateAndActivate() {
@@ -100,25 +120,45 @@ export class EasternCatalogue {
       );
     this.busy = true;
     try {
+      const initial = this.prefillAndActivateSavedRoutes();
       const entries = this.entries();
-      if (entries.length < 2) throw new HttpError(400, "Add map pins for at least two locations.");
-      const matrix = await this.services.routing.matrix(entries.map((item) => item.point));
-      return this.saveMatrix(entries, matrix);
+      let distances = { updated: 0, preserved: 0, unavailable: 0 };
+      let warning = "";
+      const pinned = new Set(entries.map((entry) => entry.location.id));
+      const needsCalculation = this.services.pricing
+        .routes()
+        .some(
+          (route) =>
+            !route.distanceKm && pinned.has(route.originId) && pinned.has(route.destinationId),
+        );
+      if (needsCalculation) {
+        try {
+          const matrix = await this.services.routing.matrix(entries.map((item) => item.point));
+          distances = this.saveMatrix(entries, matrix);
+        } catch (failure) {
+          if (!(failure instanceof HttpError)) throw failure;
+          warning = failure.message;
+        }
+      }
+      const final = this.prefillAndActivateSavedRoutes();
+      return {
+        ...distances,
+        prefilled: initial.prefilled + final.prefilled,
+        published: initial.published + final.published,
+        unpriced: final.unpriced,
+        missingPins: this.overview().missingPins,
+        ...(warning ? { warning } : {}),
+      };
     } finally {
       this.busy = false;
     }
   }
 
   private entries(): CatalogueEntry[] {
-    const locations = this.repository.listLocations();
-    return source.locations.flatMap((item) => {
-      const location = locations.find(
-        (entry) =>
-          entry.id === `osm-node-${item.osmId}` ||
-          entry.name.toLocaleLowerCase() === item.name.toLocaleLowerCase(),
-      );
-      const point = location && parseCoordinates(location.coordinates);
-      return location && point ? [{ location, point }] : [];
+    return this.repository.listLocations().flatMap((location) => {
+      if (location.category === "area" && !isTownHub(location)) return [];
+      const point = parseCoordinates(location.coordinates);
+      return point ? [{ location, point }] : [];
     });
   }
 
@@ -139,7 +179,7 @@ export class EasternCatalogue {
           this.services.routing.saveDistance(origin.point, destination.point, meters);
           const row = db
             .prepare(
-              "UPDATE service_routes SET distance_km=?, source_label=?, distance_note=?, updated_at=? WHERE origin_id=? AND destination_id=? AND distance_km IS NULL AND published=0 RETURNING id",
+              "UPDATE service_routes SET distance_km=?, source_label=?, distance_note=?, updated_at=? WHERE origin_id=? AND destination_id=? AND distance_km IS NULL RETURNING id",
             )
             .get(
               (meters / 1000).toFixed(3),
@@ -153,38 +193,73 @@ export class EasternCatalogue {
           else preserved += 1;
         }),
       );
-      const published = this.activatePricedRoutes();
-
-      return { updated, preserved, unavailable, published };
+      return { updated, preserved, unavailable };
     });
   }
-  private activatePricedRoutes(): number {
+  prefillAndActivateSavedRoutes(): { prefilled: number; published: number; unpriced: number } {
     const { date } = localPickupParts(new Date().toISOString());
     const db = this.database.connection;
-    const routes = db
-      .prepare(
-        "SELECT id, origin_id, destination_id FROM service_routes WHERE published=0 AND (id LIKE 'eastern-%' OR source_pair_key != '')",
-      )
-      .all();
-    let activated = 0;
-    for (const route of routes) {
-      try {
-        this.services.pricing.preview({
-          originId: String(route.origin_id),
-          destinationId: String(route.destination_id),
-          date,
-        });
-      } catch (failure) {
-        if (failure instanceof HttpError && failure.status === 400) continue;
-        throw failure;
+    const routes = this.services.pricing.routes();
+    const fixedPairs = new Set(
+      this.repository
+        .listFares()
+        .filter((fare) => fare.active)
+        .map((fare) => JSON.stringify([fare.originId, fare.destinationId])),
+    );
+    let published = 0,
+      prefilled = 0,
+      unpriced = 0;
+    return this.database.transaction(() => {
+      for (const route of routes) {
+        if (
+          route.pricingMode !== "distance" &&
+          route.distanceKm &&
+          !fixedPairs.has(JSON.stringify([route.originId, route.destinationId]))
+        ) {
+          try {
+            const fare = this.services.pricing.preview({
+              originId: route.originId,
+              destinationId: route.destinationId,
+              date,
+              mode: "distance",
+            });
+            this.repository.saveFare({
+              id: randomUUID(),
+              originId: route.originId,
+              destinationId: route.destinationId,
+              amountKobo: fare.amountKobo,
+              currency: BRAND_CONFIG.currency,
+              effectiveFrom: date,
+              active: true,
+            });
+            prefilled += 1;
+          } catch (failure) {
+            if (!(failure instanceof HttpError && failure.status === 400)) throw failure;
+          }
+        }
+        try {
+          this.services.pricing.preview({
+            originId: route.originId,
+            destinationId: route.destinationId,
+            date,
+          });
+        } catch (failure) {
+          if (failure instanceof HttpError && failure.status === 400) {
+            unpriced += 1;
+            continue;
+          }
+          throw failure;
+        }
+        if (!route.published) {
+          db.prepare("UPDATE service_routes SET published=1 WHERE id=?").run(route.id);
+          db.prepare("UPDATE service_locations SET published=1 WHERE id IN (?, ?)").run(
+            route.originId,
+            route.destinationId,
+          );
+          published += 1;
+        }
       }
-      db.prepare("UPDATE service_routes SET published=1 WHERE id=?").run(String(route.id));
-      db.prepare("UPDATE service_locations SET published=1 WHERE id IN (?, ?)").run(
-        String(route.origin_id),
-        String(route.destination_id),
-      );
-      activated += 1;
-    }
-    return activated;
+      return { prefilled, published, unpriced };
+    });
   }
 }

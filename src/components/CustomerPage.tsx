@@ -7,7 +7,7 @@ import type {
   FarePreview,
   OfferPreview,
   ServiceLocation,
-  ServiceRoute,
+  CustomerRoute,
 } from "../../shared/contracts";
 import {
   ApiError,
@@ -29,15 +29,16 @@ import { LocationReviewSummary } from "./LocationReviewSummary";
 import { locationReviewInput } from "../location-review";
 import { useBookingValidation } from "../useBookingValidation";
 import { Message } from "./Message";
+import { routeType, transferDirection, transferRouteKey } from "../../shared/transfer-routes";
+import type { TransferJourneyChange } from "./TransferJourneyFields";
+import { isTownHub } from "../../shared/service-area";
 
 export function CustomerPage({
   initialCustomLocation = false,
 }: {
   initialCustomLocation?: boolean;
 }) {
-  const [routes, setRoutes] = useState<Pick<ServiceRoute, "id" | "originId" | "destinationId">[]>(
-    [],
-  );
+  const [routes, setRoutes] = useState<CustomerRoute[]>([]);
   const [locations, setLocations] = useState<ServiceLocation[]>([]);
   const [availability, setAvailability] = useState<AvailableSchedule[]>([]);
   const { fieldErrors, handleBlur, handleChange, validate, resetValidation } =
@@ -88,6 +89,12 @@ export function CustomerPage({
           setLocations(setup.locations);
           setRoutes(setup.routes);
           setAvailability(setup.availability);
+          if (!initialCustomLocation)
+            setForm((current) =>
+              current.journeyType === "standard" && !current.originId
+                ? { ...current, originId: setup.locations.find(isTownHub)?.id ?? "" }
+                : current,
+            );
         }
       })
       .catch(() => {
@@ -100,7 +107,7 @@ export function CustomerPage({
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialCustomLocation, setForm]);
 
   useEffect(() => {
     let active = true;
@@ -179,6 +186,43 @@ export function CustomerPage({
       setError("");
     },
     [pickupDate, setForm],
+  );
+
+  const handleJourneyChange = useCallback<TransferJourneyChange>(
+    (name, value) => {
+      setForm((current) => {
+        const next = {
+          ...current,
+          ...value,
+          ...(name === "journeyType" ? { transferRoute: "", transferDirection: "" as const } : {}),
+          originId: value.journeyType === "standard" ? (locations.find(isTownHub)?.id ?? "") : "",
+          destinationId: "",
+          customOrigin: "",
+          customDestination: "",
+          originPin: undefined,
+          destinationPin: undefined,
+        };
+        const route = routes.find(
+          (item) =>
+            routeType(item) === next.journeyType &&
+            transferRouteKey(item) === next.transferRoute &&
+            transferDirection(item) === next.transferDirection,
+        );
+        if (route) {
+          next.originId = route.originId;
+          next.destinationId = route.destinationId;
+        } else if (name === "transferRoute") {
+          next.transferDirection = "";
+        }
+        return next;
+      });
+      setFare(undefined);
+      setFareError("");
+      setQuoting(false);
+      setError("");
+      resetValidation();
+    },
+    [routes, locations, setForm, resetValidation],
   );
 
   const handleSubmit = useCallback(
@@ -281,6 +325,7 @@ export function CustomerPage({
     setResult(undefined);
     setLocationResult(undefined);
     resetTrip();
+    setForm((current) => ({ ...current, originId: locations.find(isTownHub)?.id ?? "" }));
     setPriceChoice("accept");
     setOfferAmount("");
     setOfferNote("");
@@ -290,7 +335,7 @@ export function CustomerPage({
     setDateError("");
     keyRef.current = crypto.randomUUID();
     resetValidation();
-  }, [resetValidation, resetTrip]);
+  }, [resetValidation, resetTrip, locations, setForm]);
 
   const handleCustomChange = useCallback(
     (name: "customOrigin" | "customDestination" | "pickupNote", value: string) => {
@@ -418,6 +463,7 @@ export function CustomerPage({
                 onCustomChange={handleCustomChange}
                 onDateChange={handleDateChange}
                 onPinChange={handlePinChange}
+                onJourneyChange={handleJourneyChange}
               />
               {!customTrip && (fare || quoting || fareError) && (
                 <BookingFareFields

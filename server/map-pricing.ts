@@ -120,6 +120,12 @@ export class MapPricing {
         destinationId: direction.destinationId,
         distanceKm: distanceKm ?? null,
         published: true,
+        pricingMode:
+          mode === "calculated"
+            ? "distance"
+            : mode === "manual"
+              ? "fixed"
+              : (direction.route?.pricingMode ?? "fixed"),
         distanceNote:
           mode === "calculated"
             ? "OpenRouteService road distance."

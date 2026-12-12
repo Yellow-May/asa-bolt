@@ -55,7 +55,7 @@ export class Repository {
   constructor(private readonly database: Database) {}
 
   listLocations(publishedOnly = false): ServiceLocation[] {
-    const filter = publishedOnly ? " WHERE published = 1" : "";
+    const filter = publishedOnly ? " WHERE archived = 0 AND published = 1" : " WHERE archived = 0";
     const rows = this.database.connection
       .prepare(`SELECT * FROM service_locations${filter} ORDER BY name`)
       .all();
@@ -515,10 +515,17 @@ export class Repository {
   }
 
   saveLocation(input: ServiceLocation): void {
+    const category =
+      input.category ??
+      String(
+        this.database.connection
+          .prepare("SELECT category FROM service_locations WHERE id = ?")
+          .get(input.id)?.category ?? "place",
+      );
     this.database.connection
       .prepare(
-        "INSERT INTO service_locations (id, name, landmark, maps_url, coordinates, published, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
-          "ON CONFLICT(id) DO UPDATE SET name=excluded.name, landmark=excluded.landmark, maps_url=excluded.maps_url, coordinates=excluded.coordinates, published=excluded.published",
+        "INSERT INTO service_locations (id, name, landmark, maps_url, coordinates, published, created_at, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT(id) DO UPDATE SET name=excluded.name, landmark=excluded.landmark, maps_url=excluded.maps_url, coordinates=excluded.coordinates, published=excluded.published, category=excluded.category",
       )
       .run(
         input.id,
@@ -528,6 +535,7 @@ export class Repository {
         input.coordinates,
         input.published ? 1 : 0,
         new Date().toISOString(),
+        category,
       );
   }
 
@@ -567,6 +575,8 @@ export class Repository {
 
 function toLocation(row: Row): ServiceLocation {
   return {
+    category: String(row.category ?? "place") as ServiceLocation["category"],
+    archived: Number(row.archived) === 1,
     id: String(row.id),
     name: String(row.name),
     landmark: String(row.landmark),

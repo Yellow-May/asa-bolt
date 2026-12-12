@@ -1,5 +1,8 @@
+import { notify } from "../notifications";
 import { useCallback, useMemo, useState, type ChangeEvent, type MouseEvent } from "react";
-import type { ServiceLocation } from "../../shared/contracts";
+import type { LocationCategory, ServiceLocation } from "../../shared/contracts";
+import { LOCATION_CATEGORY_LABELS } from "../../shared/location-categories";
+import { isTownHub } from "../../shared/service-area";
 import { Dropdown } from "./Dropdown";
 import { RoutePriceModal } from "./RoutePriceModal";
 import { LocationEditor } from "./LocationEditor";
@@ -23,8 +26,8 @@ export function LocationsPanel({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(0);
+  const [section, setSection] = useState<LocationCategory | "all">("place");
   const [editor, setEditor] = useState<{ location?: ServiceLocation }>();
-  const [notice, setNotice] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pricing, setPricing] = useState<[ServiceLocation, ServiceLocation]>();
   const selected = selectedIds.flatMap((id) => locations.find((item) => item.id === id) ?? []);
@@ -33,11 +36,14 @@ export function LocationsPanel({
     return locations
       .filter(
         (item) =>
+          (section === "all" ||
+            (item.category ?? "place") === section ||
+            (section === "place" && isTownHub(item))) &&
           (status === "all" || item.published === (status === "published")) &&
           `${item.name} ${item.landmark}`.toLocaleLowerCase().includes(term),
       )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [locations, query, status]);
+  }, [locations, query, status, section]);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
   const visible = matches.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
@@ -59,19 +65,17 @@ export function LocationsPanel({
       const location = locations.find((item) => item.id === event.currentTarget.dataset.id);
       if (location) {
         setEditor({ location });
-        setNotice("");
       }
     },
     [locations],
   );
   const handleAdd = useCallback(() => {
     setEditor({});
-    setNotice("");
   }, []);
   const handleClose = useCallback(() => setEditor(undefined), []);
   const handleSaved = useCallback(async () => {
     await onSaved();
-    setNotice("Location saved.");
+    notify("Location saved.");
   }, [onSaved]);
 
   const handleSelect = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +90,7 @@ export function LocationsPanel({
   const handlePriceClose = useCallback(() => setPricing(undefined), []);
   const handlePriceSaved = useCallback(async () => {
     await onSaved();
-    setNotice("Route price saved.");
+    notify("Route price saved.");
   }, [onSaved]);
 
   return (
@@ -98,6 +102,31 @@ export function LocationsPanel({
             Add location
           </button>
         </div>
+      </div>
+      <div className="location-sections" role="group" aria-label="Location section">
+        {(["place", "hotel", "restaurant", "all"] as const).map((category) => (
+          <button
+            type="button"
+            key={category}
+            className="button button-secondary"
+            aria-pressed={section === category}
+            onClick={() => {
+              setSection(category);
+              setPage(0);
+            }}
+          >
+            {category === "all" ? "All locations" : LOCATION_CATEGORY_LABELS[category]} (
+            {
+              locations.filter(
+                (location) =>
+                  category === "all" ||
+                  (location.category ?? "place") === category ||
+                  (category === "place" && isTownHub(location)),
+              ).length
+            }
+            )
+          </button>
+        ))}
       </div>
       <div className="location-filters">
         <label>
@@ -128,11 +157,6 @@ export function LocationsPanel({
             </button>
           )}
         </div>
-      )}
-      {notice && (
-        <p role="status" className="field-help">
-          {notice}
-        </p>
       )}
       <div className="location-table-wrapper">
         <table className="location-table">
@@ -243,6 +267,7 @@ export function LocationsPanel({
       )}
       {editor && (
         <LocationEditor
+          category={section === "all" ? "place" : section}
           token={token}
           location={editor.location}
           onClose={handleClose}
