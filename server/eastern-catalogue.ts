@@ -101,7 +101,7 @@ export class EasternCatalogue {
   }
 
   initializeSavedPrices(): void {
-    const version = "kilometre-price-prefill-2026-12-12-v1";
+    const version = "kilometre-price-prefill-2026-12-12-v2";
     const db = this.database.connection;
     if (db.prepare("SELECT id FROM research_imports WHERE id=?").get(version)) return;
     this.database.transaction(() => {
@@ -146,7 +146,7 @@ export class EasternCatalogue {
         prefilled: initial.prefilled + final.prefilled,
         published: initial.published + final.published,
         unpriced: final.unpriced,
-        missingPins: this.overview().missingPins,
+        ...this.overview(),
         ...(warning ? { warning } : {}),
       };
     } finally {

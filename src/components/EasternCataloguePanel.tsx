@@ -47,19 +47,22 @@ export function EasternCataloguePanel({
     setBusy(true);
     setError("");
     try {
-      const result = await apiFetch<{
-        updated: number;
-        preserved: number;
-        unavailable: number;
-        published: number;
-        prefilled: number;
-        unpriced: number;
-        warning?: string;
-      }>("/owner/eastern-catalogue", {
+      const result = await apiFetch<
+        CatalogueOverview & {
+          updated: number;
+          preserved: number;
+          unavailable: number;
+          published: number;
+          prefilled: number;
+          unpriced: number;
+          warning?: string;
+        }
+      >("/owner/eastern-catalogue", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: { publish: true },
       });
+      setOverview(result);
       await onSaved();
       notify(
         `${result.prefilled} prices filled · ${result.published} routes activated${result.unpriced ? ` · ${result.unpriced} still need pricing data` : ""}.`,

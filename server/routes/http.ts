@@ -34,6 +34,8 @@ import { importRouteResearch } from "../infrastructure/research.js";
 import { koboToNaira, nairaToKobo, roundNairaUpTo50 } from "../domain/pricing.js";
 import { seedDatabase } from "../infrastructure/seed.js";
 import { seedAirportRoutes } from "../infrastructure/airport-routes.js";
+import { importServiceLocationPins } from "../infrastructure/service-location-pins.js";
+import { importServiceRoadDistances } from "../infrastructure/service-road-distances.js";
 import {
   addRestaurantLocations,
   enableInterchangeableRoutes,
@@ -127,6 +129,8 @@ export function createRequestHandler(options: AppOptions = {}): RequestHandler {
   syncServiceCatalogue(database);
   addRestaurantLocations(database);
   enableInterchangeableRoutes(database);
+  importServiceLocationPins(database);
+  importServiceRoadDistances(database);
   const repository = new Repository(database);
   const email = new CustomerEmail(env, database, options.emailFetch);
   const whatsapp = new CustomerEmail(env, database, options.emailFetch, "whatsapp");

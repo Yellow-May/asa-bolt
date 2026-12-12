@@ -1,0 +1,456 @@
+{
+  "id": "service-location-pins-2026-12-12-v1",
+  "collectedAt": "2026-12-12",
+  "notes": "Public venue pins and area reference points. Existing saved pins are preserved. General-area points are editable pricing references, not verified pickup entrances.",
+  "deferred": [
+    {
+      "name": "A12 Hotels — Umuwaya Road",
+      "reason": "Separate branch not identified; user requested leaving it unchanged."
+    },
+    {
+      "name": "De Osden Hotel",
+      "reason": "Exact property not identified near Abia Tower; user requested leaving it unchanged."
+    }
+  ],
+  "pins": [
+    {
+      "name": "Enugu Airport",
+      "category": "airport",
+      "latitude": 6.472159,
+      "longitude": 7.56828,
+      "reference": "Akanu Ibiam International Airport, Enugu",
+      "placeId": "ChIJKeX-qVakRBARkmB2FntfUgE",
+      "sources": [
+        "https://maps.google.com/maps?q=Akanu%20Ibiam%20International%20Airport%20passenger%20terminal%20Enugu%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Owerri Airport",
+      "category": "airport",
+      "latitude": 5.427616,
+      "longitude": 7.202045,
+      "reference": "Sam Mbakwe International Cargo Airport",
+      "placeId": "ChIJ6a0WcNzzQhART1x1fmrX3b4",
+      "sources": [
+        "https://maps.google.com/maps?q=Sam%20Mbakwe%20Airport%20passenger%20terminal%20Imo%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "PH Airport",
+      "category": "airport",
+      "latitude": 5.007385,
+      "longitude": 6.950303,
+      "reference": "Port Harcourt Domestic Airport",
+      "placeId": "ChIJE5Bl9lDXaRARm5LcBp606AQ",
+      "sources": ["https://maps.google.com/maps?cid=353731161561535131&output=embed"]
+    },
+    {
+      "name": "A12 Hotels — Ochendo Bypass",
+      "category": "hotel",
+      "latitude": 5.527538,
+      "longitude": 7.505743,
+      "reference": "A12 Hotels",
+      "placeId": "ChIJVSuyOELdQhAR3gOWz2poXRs",
+      "sources": [
+        "https://maps.google.com/maps?q=A12%20Hotels%20Ochendo%20Bypass%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Brookville Hotels & Suites",
+      "category": "hotel",
+      "latitude": 5.527903,
+      "longitude": 7.495207,
+      "reference": "BROOKVILLE HOTELS AND SUITES",
+      "placeId": "ChIJ2TUNMgDdQhARGHZ6osoqdTs",
+      "sources": [
+        "https://maps.google.com/maps?q=Brookville%20Hotels%20%26%20Suites%2015%20Macauley%20Street%2C%20by%20Azikiwe%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Master Suites & Courts",
+      "category": "hotel",
+      "latitude": 5.519489,
+      "longitude": 7.50125,
+      "reference": "Master Suites & Court",
+      "placeId": "ChIJVc4TIgDdQhAR4y-g8qGEVjA",
+      "sources": [
+        "https://maps.google.com/maps?q=Master%20Suites%20%26%20Courts%2015%20Omama%20Layout%2C%20BCA%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Oxvera Hotel Limited",
+      "category": "hotel",
+      "latitude": 5.529227,
+      "longitude": 7.505381,
+      "reference": "Oxvera Hotel Limited",
+      "placeId": "ChIJuWNYDTzdQhARqP-0NLUqzlU",
+      "sources": [
+        "https://maps.google.com/maps?q=Oxvera%20Hotel%20Limited%20Ochendo%20Bypass%2C%20off%20Bende%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Paradise Crystal Hotel & Apartments",
+      "category": "hotel",
+      "latitude": 5.530271,
+      "longitude": 7.505796,
+      "reference": "Paradise Crystal Hotel & Apartments",
+      "placeId": "ChIJn5fTZgDdQhARqN3EYGjT478",
+      "sources": [
+        "https://maps.google.com/maps?q=Paradise%20Crystal%20Hotel%20%26%20Apartments%20Ochendo%20Bypass%2C%20off%20Bende%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Rezos Continental Resort",
+      "category": "hotel",
+      "latitude": 5.526383,
+      "longitude": 7.508142,
+      "reference": "Rezos Continental Resort",
+      "placeId": "ChIJ4d42xYzdQhARhPmgH8W9qDQ",
+      "sources": [
+        "https://maps.google.com/maps?q=Rezos%20Continental%20Resort%201a%20Rixos%20Avenue%2C%20by%20CBN%20Junction%2C%20off%20Bende%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "TDTZON Hotel",
+      "category": "hotel",
+      "latitude": 5.494867,
+      "longitude": 7.495531,
+      "reference": "TDTZON Hotel",
+      "placeId": "ChIJU-UHOnnDQhARpuwGfM8rW_0",
+      "sources": [
+        "https://maps.google.com/maps?q=TDTZON%20Hotel%20TDTZON%20Drive%2C%20by%2018%20TDTZON%20Road%2C%20along%20Low%20Cost%20%2F%20Olokoro%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Unique Life Continental Hotels & Suites",
+      "category": "hotel",
+      "latitude": 5.53516,
+      "longitude": 7.49561,
+      "reference": "Unique Life Continental Hotel & Suites",
+      "placeId": "ChIJC9lY683dQhARfbos3rzH4TM",
+      "sources": [
+        "https://maps.google.com/maps?q=Unique%20Life%20Continental%20Hotels%20%26%20Suites%20Secretariat%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Villa Roy Hotel",
+      "category": "hotel",
+      "latitude": 5.533159,
+      "longitude": 7.485776,
+      "reference": "Villa Roy Hotel",
+      "placeId": "ChIJv-dZYd7cQhARTQuq0LiCI5U",
+      "sources": [
+        "https://maps.google.com/maps?q=Villa%20Roy%20Hotel%20Mission%20Hill%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Where Else Hotels & Suites",
+      "category": "hotel",
+      "latitude": 5.517963,
+      "longitude": 7.500258,
+      "reference": "Whereelse Hotels",
+      "placeId": "ChIJ49xcQ33dQhARN3ElT6bBc8Q",
+      "sources": [
+        "https://maps.google.com/maps?q=Where%20Else%20Hotels%20%26%20Suites%2013%20Umuahia%E2%80%93Ikot%20Ekpene%20Road%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Afara",
+      "category": "place",
+      "latitude": 5.49223,
+      "longitude": 7.48202,
+      "reference": "Afara locality centre",
+      "sources": ["https://mapcarta.com/17050212"]
+    },
+    {
+      "name": "Agbama Housing Estate",
+      "category": "place",
+      "latitude": 5.479028,
+      "longitude": 7.482774,
+      "reference": "Agbama housing Estate",
+      "placeId": "ChIJJboPRQDDQhARDIpunscoyPI",
+      "sources": ["https://maps.google.com/maps?cid=17494277590342339084&output=embed"]
+    },
+    {
+      "name": "Amachara",
+      "category": "place",
+      "latitude": 5.543693,
+      "longitude": 7.451658,
+      "reference": "Amachara",
+      "placeId": "ChIJvyUEWm7dQhARtVs4o8pI-SA",
+      "sources": ["https://maps.google.com/maps?q=Amachara%20Umuahia%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Amakama",
+      "category": "place",
+      "latitude": 5.466935,
+      "longitude": 7.48835,
+      "reference": "Amakama",
+      "placeId": "ChIJ40b2kqzDQhARwoV7WTE8GGc",
+      "sources": ["https://maps.google.com/maps?q=Amakama%20Umuahia%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Amuzukwu",
+      "category": "place",
+      "latitude": 5.543677,
+      "longitude": 7.50012,
+      "reference": "Amuzukwu",
+      "placeId": "ChIJmy-wuu3cQhARVkyxk0o8dCs",
+      "sources": ["https://maps.google.com/maps?q=Amuzukwu%20Umuahia%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Bank Road",
+      "category": "place",
+      "latitude": 5.523256,
+      "longitude": 7.490986,
+      "reference": "Akanu Ibiam Rd",
+      "placeId": "ChIJQQ-NI9DcQhARoJHh2nDlzxU",
+      "sources": [
+        "https://maps.google.com/maps?q=Bank%20Road%20Umuahia%20Abia%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Bende Road",
+      "category": "place",
+      "latitude": 5.543926,
+      "longitude": 7.523455,
+      "reference": "Bende Rd",
+      "placeId": "ChIJU2JfD8HcQhAR3Hr2n5dGQ_Y",
+      "sources": [
+        "https://maps.google.com/maps?q=Bende%20Road%20Umuahia%20Abia%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Government College Umuahia",
+      "category": "place",
+      "latitude": 5.49965,
+      "longitude": 7.53581,
+      "reference": "School campus reference point",
+      "sources": [
+        "https://mapcarta.com/W1096296797",
+        "https://thescopenews.com/2023/06/government-college-umuahia-eton-of-the-east/"
+      ]
+    },
+    {
+      "name": "Igbere",
+      "category": "place",
+      "latitude": 5.708005,
+      "longitude": 7.652098,
+      "reference": "Igbere",
+      "placeId": "ChIJc2X4KbMpQxAREEYcQx8FDVA",
+      "sources": ["https://maps.google.com/maps?q=Igbere%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Isuikwuato",
+      "category": "place",
+      "latitude": 5.806973,
+      "longitude": 7.481416,
+      "reference": "Isuikwuato",
+      "placeId": "ChIJ9aZrPP8iQxAR6rSQohT-DCs",
+      "sources": ["https://maps.google.com/maps?q=Isuikwuato%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Item",
+      "category": "place",
+      "latitude": 5.751642,
+      "longitude": 7.709085,
+      "reference": "Item",
+      "placeId": "ChIJqR10nDQpQxAR2rU3OPvsPVI",
+      "sources": ["https://maps.google.com/maps?q=Item%20Bende%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Lodu (Dozie Way)",
+      "category": "place",
+      "latitude": 5.499859,
+      "longitude": 7.52116,
+      "reference": "Primary Health Centre, Lodu",
+      "placeId": "ChIJH91QTADDQhARJst0Qw6TgQo",
+      "sources": [
+        "https://maps.google.com/maps?q=Lodu%20Health%20Center%20Dozie%20Way%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Low Cost Housing Estate",
+      "category": "place",
+      "latitude": 5.50125,
+      "longitude": 7.49704,
+      "reference": "Published estate reference point",
+      "sources": [
+        "https://nigeria.worldplaces.me/review/189556517-low-cost-housing-estate-umuahia.html"
+      ]
+    },
+    {
+      "name": "Ohiya",
+      "category": "place",
+      "latitude": 5.51992,
+      "longitude": 7.44706,
+      "reference": "Ohia/Ohiya village centre",
+      "sources": ["https://mapcarta.com/17000632"]
+    },
+    {
+      "name": "Old Umuahia",
+      "category": "place",
+      "latitude": 5.488715,
+      "longitude": 7.476005,
+      "reference": "Old Umuahia",
+      "placeId": "ChIJe5RIxOPCQhARwr3Ei3Lr05U",
+      "sources": [
+        "https://maps.google.com/maps?q=Old%20Umuahia%20Umuahia%20Abia%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Olokoro",
+      "category": "place",
+      "latitude": 5.479321,
+      "longitude": 7.501237,
+      "reference": "Ahia Ukwu Olokoro Market",
+      "placeId": "ChIJdQjR7AzDQhARf9Scg-AJdmA",
+      "sources": [
+        "https://maps.google.com/maps?q=Ahiaukwu%20Market%20Olokoro%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Timber Market",
+      "category": "place",
+      "latitude": 5.508077,
+      "longitude": 7.534442,
+      "reference": "New Timber Industrial Market",
+      "placeId": "ChIJAWs1D6zEQhARnAhlIH07EfU",
+      "sources": [
+        "https://maps.google.com/maps?q=Timber%20Market%20Umuahia%20Abia%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Umuafai",
+      "category": "place",
+      "latitude": 5.507262,
+      "longitude": 7.508006,
+      "reference": "Umuafai Upstairline Junction",
+      "placeId": "ChIJK4P4jIvDQhARQJN8FzDiRFI",
+      "sources": ["https://maps.google.com/maps?q=Umuafai%20Umuahia%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Umudike",
+      "category": "place",
+      "latitude": 5.480061,
+      "longitude": 7.54368,
+      "reference": "Umudike",
+      "placeId": "ChIJDWlWr43EQhARIGWERwJtADo",
+      "sources": ["https://maps.google.com/maps?q=Umudike%20Umuahia%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "Uzuakoli",
+      "category": "place",
+      "latitude": 5.630165,
+      "longitude": 7.565393,
+      "reference": "Uzuakoli",
+      "placeId": "ChIJ5w_iiRrZQhARwQbvr1D_F7c",
+      "sources": ["https://maps.google.com/maps?q=Uzuakoli%20Abia%20Nigeria&output=embed"]
+    },
+    {
+      "name": "World Bank Housing Estate",
+      "category": "place",
+      "latitude": 5.508807,
+      "longitude": 7.500085,
+      "reference": "GG52+G2H World Bank Housing Estate",
+      "placeId": "ChIJa2eThjbDQhARTe-ea37ER3c",
+      "sources": [
+        "https://maps.google.com/maps?q=World%20Bank%20Housing%20Estate%20Umuahia%20Abia%20Nigeria&output=embed"
+      ]
+    },
+    {
+      "name": "Bistro23 NG",
+      "category": "restaurant",
+      "latitude": 5.530495,
+      "longitude": 7.48992,
+      "reference": "Bistro23 NG Umuahia",
+      "placeId": "ChIJC7Tps-jdQhARypejKXSbHC4",
+      "sources": [
+        "https://maps.google.com/maps?q=Bistro23%20NG%202%20Market%20Road%2C%20near%20Okpara%20Square%2C%20off%20Library%20Avenue%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Chicken Republic — Azikiwe Road",
+      "category": "restaurant",
+      "latitude": 5.526322,
+      "longitude": 7.494884,
+      "reference": "Chicken Republic - Azikiwe Road",
+      "placeId": "ChIJBeSKncPdQhARYPPHNvBFVXA",
+      "sources": [
+        "https://maps.google.com/maps?q=Chicken%20Republic%20%E2%80%94%20Azikiwe%20Road%2010%20Azikiwe%20Road%2C%20Umu%20Obasi%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Chopsy",
+      "category": "restaurant",
+      "latitude": 5.507957,
+      "longitude": 7.488362,
+      "reference": "Chopsy",
+      "placeId": "ChIJqU2OlBPDQhAR3r_qmTeAgGw",
+      "sources": ["https://maps.google.com/maps?q=Chopsy%20Aba%20Road%20Umuahia&output=embed"]
+    },
+    {
+      "name": "Jovit — Bank Road",
+      "category": "restaurant",
+      "latitude": 5.522834,
+      "longitude": 7.491394,
+      "reference": "Jovit fast food",
+      "placeId": "ChIJVeHHZEPdQhARDEEKhXhlVME",
+      "sources": ["https://maps.google.com/maps?q=Jovit%20Bank%20Road%20Umuahia&output=embed"]
+    },
+    {
+      "name": "Kilimanjaro Restaurant — Azikiwe Road",
+      "category": "restaurant",
+      "latitude": 5.526533,
+      "longitude": 7.495163,
+      "reference": "Kilimanjaro Restaurant, Azikwe Road, Umuahia",
+      "placeId": "ChIJR4ZZRDfdQhARUnItiCkDZbc",
+      "sources": ["https://maps.google.com/maps?cid=13214972158501810770&output=embed"]
+    },
+    {
+      "name": "Market Square — Umuahia",
+      "category": "restaurant",
+      "latitude": 5.527838,
+      "longitude": 7.497507,
+      "reference": "Market Square",
+      "placeId": "ChIJHa5ndJfdQhARyrpRHRBT-FY",
+      "sources": [
+        "https://maps.google.com/maps?q=Market%20Square%20%E2%80%94%20Umuahia%204%20Adelabu%20Street%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Platter Grillz",
+      "category": "restaurant",
+      "latitude": 5.526683,
+      "longitude": 7.499033,
+      "reference": "Platter Grillz",
+      "placeId": "ChIJNSkov1bdQhARjG9dMXgtoF4",
+      "sources": [
+        "https://maps.google.com/maps?q=Platter%20Grillz%2092%20Azikiwe%20Road%2C%20Umu%20Obasi%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Roots Restaurant & Café",
+      "category": "restaurant",
+      "latitude": 5.520497,
+      "longitude": 7.50531,
+      "reference": "Roots Restaurants & Cafe",
+      "placeId": "ChIJU4TbZLbcQhAR-tFno5IV_SY",
+      "sources": [
+        "https://maps.google.com/maps?q=Roots%20Restaurant%20%26%20Caf%C3%A9%20Secretariat%20Road%2C%20adjacent%20Vision%20Africa%20Radio%2C%20Umuahia&output=embed"
+      ]
+    },
+    {
+      "name": "Jovit Fast Food & Supermarket — BCA Road",
+      "category": "restaurant",
+      "latitude": 5.521097,
+      "longitude": 7.502564,
+      "reference": "Jovit — Ndume / BCA Road branch",
+      "placeId": "ChIJb1xnisTdQhARz5MDuDDOAT0",
+      "sources": [
+        "https://maps.google.com/maps?cid=4396021419931309007&output=embed",
+        "https://jovit.com.ng/umuahia"
+      ]
+    }
+  ]
+}

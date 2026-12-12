@@ -1,14 +1,14 @@
 {
   "operation": "activate",
-  "calculatedAt": "2026-12-12T16:03:52.141Z",
-  "updated": 0,
-  "preserved": 0,
+  "calculatedAt": "2026-12-12T16:18:09.958Z",
+  "updated": 2046,
+  "preserved": 24,
   "unavailable": 0,
-  "prefilled": 0,
-  "published": 0,
-  "unpriced": 2236,
-  "missingPins": 45,
+  "prefilled": 2046,
+  "published": 2046,
+  "unpriced": 190,
+  "missingPins": 2,
   "defaultRatePerKm": "1020.408163265306",
   "routes": 2262,
-  "activeRoutes": 26
+  "activeRoutes": 2072
 }

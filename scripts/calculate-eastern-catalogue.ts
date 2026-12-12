@@ -15,6 +15,8 @@ import {
   syncServiceCatalogue,
 } from "../server/infrastructure/service-catalogue.js";
 import { seedAirportRoutes } from "../server/infrastructure/airport-routes.js";
+import { importServiceLocationPins } from "../server/infrastructure/service-location-pins.js";
+import { importServiceRoadDistances } from "../server/infrastructure/service-road-distances.js";
 
 const operation = process.argv[2] ?? "preview";
 if (!["preview", "activate"].includes(operation)) throw new Error("Use preview or activate.");
@@ -33,6 +35,8 @@ try {
   syncServiceCatalogue(database);
   addRestaurantLocations(database);
   enableInterchangeableRoutes(database);
+  importServiceLocationPins(database);
+  importServiceRoadDistances(database);
   const repository = new Repository(database);
   const pricing = new PricingService(database, repository);
   const routing = new RoadRouting(database, process.env);
