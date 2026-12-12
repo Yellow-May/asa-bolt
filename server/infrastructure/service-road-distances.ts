@@ -26,8 +26,8 @@ export function importServiceRoadDistances(database: ApplicationDatabase): void 
         "OpenRouteService driving-car · OpenStreetMap",
         roadData.calculatedAt,
         new Date().toISOString(),
-        origin.id,
-        destination.id,
+        String(origin.id),
+        String(destination.id),
       );
     }
     db.prepare(
